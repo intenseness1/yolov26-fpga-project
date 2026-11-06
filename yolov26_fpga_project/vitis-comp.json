@@ -1,0 +1,13 @@
+{
+  "name": "yolov26_fpga_project",
+  "type": "HLS",
+  "configuration": {
+    "componentType": "HLS",
+    "configFiles": [
+      "hls_config.cfg"
+    ],
+    "work_dir": "yolov26_fpga_project"
+  },
+  "useSysrootToolchain": false,
+  "template": "empty_hls_component"
+}
