@@ -1,0 +1,887 @@
+size,graph,scope,path,type,operator_index,calls,input_shapes,output_shapes,macs,mac_flops,extra_flops,counted_flops,pool_comparisons,parameters,parameter_bytes,buffer_bytes,input_activation_bytes,output_activation_bytes,coverage,kernel,stride,padding,dilation,groups
+320,checkpoint,top_level,model.0,Conv,,1,"[[1, 3, 320, 320]]","[1, 16, 160, 160]",11059200,22118400,819200,22937600,0,464,1856,136,1228800,1638400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.1,Conv,,1,"[[1, 16, 160, 160]]","[1, 32, 80, 80]",29491200,58982400,409600,59392000,0,4672,18688,264,1638400,819200,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.2,C3k2,,1,"[[1, 32, 80, 80]]","[1, 64, 80, 80]",40960000,81920000,1638400,83558400,0,6640,26560,992,819200,1638400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.3,Conv,,1,"[[1, 64, 80, 80]]","[1, 64, 40, 40]",58982400,117964800,204800,118169600,0,36992,147968,520,1638400,409600,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.4,C3k2,,1,"[[1, 64, 40, 40]]","[1, 128, 40, 40]",40960000,81920000,819200,82739200,0,26080,104320,1952,409600,819200,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.5,Conv,,1,"[[1, 128, 40, 40]]","[1, 128, 20, 20]",58982400,117964800,102400,118067200,0,147712,590848,1032,819200,204800,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.6,C3k2,,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",34406400,68812800,435200,69248000,0,87040,348160,4168,204800,204800,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.7,Conv,,1,"[[1, 128, 20, 20]]","[1, 256, 10, 10]",29491200,58982400,51200,59033600,0,295424,1181696,2056,204800,102400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.8,C3k2,,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",34406400,68812800,217600,69030400,0,346112,1384448,8264,102400,102400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.9,SPPF,,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",16384000,32768000,102400,32870400,705024,164608,658432,3088,102400,102400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.10,C2PSA,,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",26611200,53222400,326400,53548800,0,249728,998912,11320,102400,102400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.11,Upsample,,1,"[[1, 256, 10, 10]]","[1, 256, 20, 20]",0,0,0,0,0,0,0,0,102400,409600,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.12,Concat,,1,"[[[1, 256, 20, 20], [1, 128, 20, 20]]]","[1, 384, 20, 20]",0,0,0,0,0,0,0,0,614400,614400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.13,C3k2,,1,"[[1, 384, 20, 20]]","[1, 128, 20, 20]",47513600,95027200,435200,95462400,0,119808,479232,4168,614400,204800,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.14,Upsample,,1,"[[1, 128, 20, 20]]","[1, 128, 40, 40]",0,0,0,0,0,0,0,0,204800,819200,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.15,Concat,,1,"[[[1, 128, 40, 40], [1, 128, 40, 40]]]","[1, 256, 40, 40]",0,0,0,0,0,0,0,0,1638400,1638400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.16,C3k2,,1,"[[1, 256, 40, 40]]","[1, 64, 40, 40]",54067200,108134400,870400,109004800,0,34304,137216,2120,1638400,409600,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.17,Conv,,1,"[[1, 64, 40, 40]]","[1, 64, 20, 20]",14745600,29491200,51200,29542400,0,36992,147968,520,409600,102400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.18,Concat,,1,"[[[1, 64, 20, 20], [1, 128, 20, 20]]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,0,307200,307200,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.19,C3k2,,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",37683200,75366400,435200,75801600,0,95232,380928,4168,307200,204800,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.20,Conv,,1,"[[1, 128, 20, 20]]","[1, 128, 10, 10]",14745600,29491200,25600,29516800,0,147712,590848,1032,204800,51200,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.21,Concat,,1,"[[[1, 128, 10, 10], [1, 256, 10, 10]]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,0,153600,153600,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.22,C3k2,,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",47910400,95820800,377600,96198400,0,463104,1852416,12872,153600,102400,inclusive_top_level,,,,,
+320,checkpoint,top_level,model.23,Segment26,,1,"[[[1, 64, 40, 40], [1, 128, 20, 20], [1, 256, 10, 10]]]","[[[1, 116, 2100], [1, 32, 80, 80]], {""one2many"": {""boxes"": [1, 4, 2100], ""scores"": [1, 80, 2100], ""feats"": [[1, 64, 40, 40], [1, 128, 20, 20], [1, 256, 10, 10]], ""mask_coefficient"": [1, 32, 2100], ""proto"": [1, 32, 80, 80]}, ""one2one"": {""boxes"": [1, 4, 2100], ""scores"": [1, 80, 2100], ""feats"": [[1, 64, 40, 40], [1, 128, 20, 20], [1, 256, 10, 10]], ""mask_coefficient"": [1, 32, 2100], ""proto"": [1, 32, 80, 80]}}]",694595200,1389190400,6372600,1395563000,0,863656,3454624,27584,716800,5278400,inclusive_top_level,,,,,
+320,checkpoint,operation,model.0.conv,conv2d,1,1,"[[1, 3, 320, 320]]","[1, 16, 160, 160]",11059200,22118400,0,22118400,0,432,1728,,1228800,1638400,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.0.bn,batch_norm,2,1,"[[1, 16, 160, 160]]","[1, 16, 160, 160]",0,0,819200,819200,0,32,128,,1638400,1638400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,3,1,"[[1, 16, 160, 160]]","[1, 16, 160, 160]",0,0,0,0,0,0,0,,1638400,1638400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.1.conv,conv2d,4,1,"[[1, 16, 160, 160]]","[1, 32, 80, 80]",29491200,58982400,0,58982400,0,4608,18432,,1638400,819200,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.1.bn,batch_norm,5,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,409600,409600,0,64,256,,819200,819200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,6,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.2.cv1.conv,conv2d,7,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",6553600,13107200,0,13107200,0,1024,4096,,819200,819200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.2.cv1.bn,batch_norm,8,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,409600,409600,0,64,256,,819200,819200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,9,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.2,chunk,10,1,"[[1, 32, 80, 80]]","[[1, 16, 80, 80], [1, 16, 80, 80]]",0,0,0,0,0,0,0,,819200,819200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.2.m.0.cv1.conv,conv2d,11,1,"[[1, 16, 80, 80]]","[1, 8, 80, 80]",7372800,14745600,0,14745600,0,1152,4608,,409600,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.2.m.0.cv1.bn,batch_norm,12,1,"[[1, 8, 80, 80]]","[1, 8, 80, 80]",0,0,102400,102400,0,16,64,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,13,1,"[[1, 8, 80, 80]]","[1, 8, 80, 80]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.2.m.0.cv2.conv,conv2d,14,1,"[[1, 8, 80, 80]]","[1, 16, 80, 80]",7372800,14745600,0,14745600,0,1152,4608,,204800,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.2.m.0.cv2.bn,batch_norm,15,1,"[[1, 16, 80, 80]]","[1, 16, 80, 80]",0,0,204800,204800,0,32,128,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,16,1,"[[1, 16, 80, 80]]","[1, 16, 80, 80]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.2.m.0,add,17,1,"[[1, 16, 80, 80], [1, 16, 80, 80]]","[1, 16, 80, 80]",0,0,102400,102400,0,0,0,,819200,409600,elementwise,,,,,
+320,checkpoint,operation,model.2,cat,18,1,"[[1, 16, 80, 80], [1, 16, 80, 80], [1, 16, 80, 80]]","[1, 48, 80, 80]",0,0,0,0,0,0,0,,1228800,1228800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.2.cv2.conv,conv2d,19,1,"[[1, 48, 80, 80]]","[1, 64, 80, 80]",19660800,39321600,0,39321600,0,3072,12288,,1228800,1638400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.2.cv2.bn,batch_norm,20,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",0,0,819200,819200,0,128,512,,1638400,1638400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,21,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",0,0,0,0,0,0,0,,1638400,1638400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.3.conv,conv2d,22,1,"[[1, 64, 80, 80]]","[1, 64, 40, 40]",58982400,117964800,0,117964800,0,36864,147456,,1638400,409600,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.3.bn,batch_norm,23,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,24,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.4.cv1.conv,conv2d,25,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",6553600,13107200,0,13107200,0,4096,16384,,409600,409600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.4.cv1.bn,batch_norm,26,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,27,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.4,chunk,28,1,"[[1, 64, 40, 40]]","[[1, 32, 40, 40], [1, 32, 40, 40]]",0,0,0,0,0,0,0,,409600,409600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.4.m.0.cv1.conv,conv2d,29,1,"[[1, 32, 40, 40]]","[1, 16, 40, 40]",7372800,14745600,0,14745600,0,4608,18432,,204800,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.4.m.0.cv1.bn,batch_norm,30,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,31,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.4.m.0.cv2.conv,conv2d,32,1,"[[1, 16, 40, 40]]","[1, 32, 40, 40]",7372800,14745600,0,14745600,0,4608,18432,,102400,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.4.m.0.cv2.bn,batch_norm,33,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,102400,102400,0,64,256,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,34,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.4.m.0,add,35,1,"[[1, 32, 40, 40], [1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,51200,51200,0,0,0,,409600,204800,elementwise,,,,,
+320,checkpoint,operation,model.4,cat,36,1,"[[1, 32, 40, 40], [1, 32, 40, 40], [1, 32, 40, 40]]","[1, 96, 40, 40]",0,0,0,0,0,0,0,,614400,614400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.4.cv2.conv,conv2d,37,1,"[[1, 96, 40, 40]]","[1, 128, 40, 40]",19660800,39321600,0,39321600,0,12288,49152,,614400,819200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.4.cv2.bn,batch_norm,38,1,"[[1, 128, 40, 40]]","[1, 128, 40, 40]",0,0,409600,409600,0,256,1024,,819200,819200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,39,1,"[[1, 128, 40, 40]]","[1, 128, 40, 40]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.5.conv,conv2d,40,1,"[[1, 128, 40, 40]]","[1, 128, 20, 20]",58982400,117964800,0,117964800,0,147456,589824,,819200,204800,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.5.bn,batch_norm,41,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,42,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.cv1.conv,conv2d,43,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",6553600,13107200,0,13107200,0,16384,65536,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.6.cv1.bn,batch_norm,44,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,45,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6,chunk,46,1,"[[1, 128, 20, 20]]","[[1, 64, 20, 20], [1, 64, 20, 20]]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.6.m.0.cv1.conv,conv2d,47,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,0,1638400,0,2048,8192,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.cv1.bn,batch_norm,48,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,49,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.m.0.m.0.cv1.conv,conv2d,50,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.m.0.cv1.bn,batch_norm,51,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,52,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.m.0.m.0.cv2.conv,conv2d,53,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.m.0.cv2.bn,batch_norm,54,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,55,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.m.0.m.0,add,56,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.6.m.0.m.1.cv1.conv,conv2d,57,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.m.1.cv1.bn,batch_norm,58,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,59,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.m.0.m.1.cv2.conv,conv2d,60,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.m.1.cv2.bn,batch_norm,61,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,62,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.m.0.m.1,add,63,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.6.m.0.cv2.conv,conv2d,64,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,0,1638400,0,2048,8192,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.cv2.bn,batch_norm,65,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,66,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6.m.0,cat,67,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.6.m.0.cv3.conv,conv2d,68,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",1638400,3276800,0,3276800,0,4096,16384,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.6.m.0.cv3.bn,batch_norm,69,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,51200,51200,0,128,512,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,70,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.6,cat,71,1,"[[1, 64, 20, 20], [1, 64, 20, 20], [1, 64, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.6.cv2.conv,conv2d,72,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,0,19660800,0,24576,98304,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.6.cv2.bn,batch_norm,73,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,74,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.7.conv,conv2d,75,1,"[[1, 128, 20, 20]]","[1, 256, 10, 10]",29491200,58982400,0,58982400,0,294912,1179648,,204800,102400,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.7.bn,batch_norm,76,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,77,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.cv1.conv,conv2d,78,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",6553600,13107200,0,13107200,0,65536,262144,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.8.cv1.bn,batch_norm,79,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,80,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8,chunk,81,1,"[[1, 256, 10, 10]]","[[1, 128, 10, 10], [1, 128, 10, 10]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.8.m.0.cv1.conv,conv2d,82,1,"[[1, 128, 10, 10]]","[1, 64, 10, 10]",819200,1638400,0,1638400,0,8192,32768,,51200,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.cv1.bn,batch_norm,83,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,84,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.m.0.m.0.cv1.conv,conv2d,85,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,0,7372800,0,36864,147456,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.m.0.cv1.bn,batch_norm,86,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,87,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.m.0.m.0.cv2.conv,conv2d,88,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,0,7372800,0,36864,147456,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.m.0.cv2.bn,batch_norm,89,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,90,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.m.0.m.0,add,91,1,"[[1, 64, 10, 10], [1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,6400,6400,0,0,0,,51200,25600,elementwise,,,,,
+320,checkpoint,operation,model.8.m.0.m.1.cv1.conv,conv2d,92,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,0,7372800,0,36864,147456,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.m.1.cv1.bn,batch_norm,93,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,94,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.m.0.m.1.cv2.conv,conv2d,95,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,0,7372800,0,36864,147456,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.m.1.cv2.bn,batch_norm,96,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,97,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.m.0.m.1,add,98,1,"[[1, 64, 10, 10], [1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,6400,6400,0,0,0,,51200,25600,elementwise,,,,,
+320,checkpoint,operation,model.8.m.0.cv2.conv,conv2d,99,1,"[[1, 128, 10, 10]]","[1, 64, 10, 10]",819200,1638400,0,1638400,0,8192,32768,,51200,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.cv2.bn,batch_norm,100,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,101,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8.m.0,cat,102,1,"[[1, 64, 10, 10], [1, 64, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.8.m.0.cv3.conv,conv2d,103,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",1638400,3276800,0,3276800,0,16384,65536,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.8.m.0.cv3.bn,batch_norm,104,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,105,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.8,cat,106,1,"[[1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,,153600,153600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.8.cv2.conv,conv2d,107,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",9830400,19660800,0,19660800,0,98304,393216,,153600,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.8.cv2.bn,batch_norm,108,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,109,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.9.cv1.conv,conv2d,110,1,"[[1, 256, 10, 10]]","[1, 128, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.9.cv1.bn,batch_norm,111,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.9.m,max_pool2d,112,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,235008,0,0,,51200,51200,valid_window_comparisons,,,,,
+320,checkpoint,operation,model.9.m,max_pool2d,113,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,235008,0,0,,51200,51200,valid_window_comparisons,,,,,
+320,checkpoint,operation,model.9.m,max_pool2d,114,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,235008,0,0,,51200,51200,valid_window_comparisons,,,,,
+320,checkpoint,operation,model.9,cat,115,1,"[[1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10]]","[1, 512, 10, 10]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.9.cv2.conv,conv2d,116,1,"[[1, 512, 10, 10]]","[1, 256, 10, 10]",13107200,26214400,0,26214400,0,131072,524288,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.9.cv2.bn,batch_norm,117,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,118,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.9,add,119,1,"[[1, 256, 10, 10], [1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,25600,25600,0,0,0,,204800,102400,elementwise,,,,,
+320,checkpoint,operation,model.10.cv1.conv,conv2d,120,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",6553600,13107200,0,13107200,0,65536,262144,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.10.cv1.bn,batch_norm,121,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,122,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.10,split_with_sizes,123,1,"[[1, 256, 10, 10]]","[[1, 128, 10, 10], [1, 128, 10, 10]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn.qkv.conv,conv2d,124,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.10.m.0.attn.qkv.bn,batch_norm,125,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.10.m.0.attn,view,126,1,"[[1, 256, 10, 10]]","[1, 2, 128, 100]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn,split_with_sizes,127,1,"[[1, 2, 128, 100]]","[[1, 2, 32, 100], [1, 2, 32, 100], [1, 2, 64, 100]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn,mul,128,1,"[[1, 2, 32, 100]]","[1, 2, 32, 100]",0,0,6400,6400,0,0,0,,25600,25600,elementwise,,,,,
+320,checkpoint,operation,model.10.m.0.attn,transpose,129,1,"[[1, 2, 32, 100]]","[1, 2, 100, 32]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn,matmul,130,1,"[[1, 2, 100, 32], [1, 2, 32, 100]]","[1, 2, 100, 100]",640000,1280000,0,1280000,0,0,0,,51200,80000,matrix_multiply,,,,,
+320,checkpoint,operation,model.10.m.0.attn,softmax,131,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.10.m.0.attn,transpose,132,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn,matmul,133,1,"[[1, 2, 64, 100], [1, 2, 100, 100]]","[1, 2, 64, 100]",1280000,2560000,0,2560000,0,0,0,,131200,51200,matrix_multiply,,,,,
+320,checkpoint,operation,model.10.m.0.attn,view,134,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn,reshape,135,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.m.0.attn.pe.conv,conv2d,136,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",115200,230400,0,230400,0,1152,4608,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,checkpoint,operation,model.10.m.0.attn.pe.bn,batch_norm,137,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.10.m.0.attn,add,138,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.10.m.0.attn.proj.conv,conv2d,139,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",1638400,3276800,0,3276800,0,16384,65536,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.10.m.0.attn.proj.bn,batch_norm,140,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.10.m.0,add,141,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.10.m.0.ffn.0.conv,conv2d,142,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.10.m.0.ffn.0.bn,batch_norm,143,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,144,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.10.m.0.ffn.1.conv,conv2d,145,1,"[[1, 256, 10, 10]]","[1, 128, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.10.m.0.ffn.1.bn,batch_norm,146,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.10.m.0,add,147,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.10,cat,148,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.10.cv2.conv,conv2d,149,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",6553600,13107200,0,13107200,0,65536,262144,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.10.cv2.bn,batch_norm,150,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,151,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.11,upsample_nearest2d,152,1,"[[1, 256, 10, 10]]","[1, 256, 20, 20]",0,0,0,0,0,0,0,,102400,409600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.12,cat,153,1,"[[1, 256, 20, 20], [1, 128, 20, 20]]","[1, 384, 20, 20]",0,0,0,0,0,0,0,,614400,614400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.13.cv1.conv,conv2d,154,1,"[[1, 384, 20, 20]]","[1, 128, 20, 20]",19660800,39321600,0,39321600,0,49152,196608,,614400,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.13.cv1.bn,batch_norm,155,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,156,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13,chunk,157,1,"[[1, 128, 20, 20]]","[[1, 64, 20, 20], [1, 64, 20, 20]]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.13.m.0.cv1.conv,conv2d,158,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,0,1638400,0,2048,8192,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.cv1.bn,batch_norm,159,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,160,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13.m.0.m.0.cv1.conv,conv2d,161,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.m.0.cv1.bn,batch_norm,162,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,163,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13.m.0.m.0.cv2.conv,conv2d,164,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.m.0.cv2.bn,batch_norm,165,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,166,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13.m.0.m.0,add,167,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.13.m.0.m.1.cv1.conv,conv2d,168,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.m.1.cv1.bn,batch_norm,169,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,170,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13.m.0.m.1.cv2.conv,conv2d,171,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.m.1.cv2.bn,batch_norm,172,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,173,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13.m.0.m.1,add,174,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.13.m.0.cv2.conv,conv2d,175,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,0,1638400,0,2048,8192,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.cv2.bn,batch_norm,176,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,177,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13.m.0,cat,178,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.13.m.0.cv3.conv,conv2d,179,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",1638400,3276800,0,3276800,0,4096,16384,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.13.m.0.cv3.bn,batch_norm,180,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,51200,51200,0,128,512,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,181,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.13,cat,182,1,"[[1, 64, 20, 20], [1, 64, 20, 20], [1, 64, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.13.cv2.conv,conv2d,183,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,0,19660800,0,24576,98304,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.13.cv2.bn,batch_norm,184,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,185,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.14,upsample_nearest2d,186,1,"[[1, 128, 20, 20]]","[1, 128, 40, 40]",0,0,0,0,0,0,0,,204800,819200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.15,cat,187,1,"[[1, 128, 40, 40], [1, 128, 40, 40]]","[1, 256, 40, 40]",0,0,0,0,0,0,0,,1638400,1638400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.16.cv1.conv,conv2d,188,1,"[[1, 256, 40, 40]]","[1, 64, 40, 40]",26214400,52428800,0,52428800,0,16384,65536,,1638400,409600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.16.cv1.bn,batch_norm,189,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,190,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16,chunk,191,1,"[[1, 64, 40, 40]]","[[1, 32, 40, 40], [1, 32, 40, 40]]",0,0,0,0,0,0,0,,409600,409600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.16.m.0.cv1.conv,conv2d,192,1,"[[1, 32, 40, 40]]","[1, 16, 40, 40]",819200,1638400,0,1638400,0,512,2048,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.cv1.bn,batch_norm,193,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,194,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16.m.0.m.0.cv1.conv,conv2d,195,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,0,7372800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.m.0.cv1.bn,batch_norm,196,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,197,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16.m.0.m.0.cv2.conv,conv2d,198,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,0,7372800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.m.0.cv2.bn,batch_norm,199,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,200,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16.m.0.m.0,add,201,1,"[[1, 16, 40, 40], [1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,25600,25600,0,0,0,,204800,102400,elementwise,,,,,
+320,checkpoint,operation,model.16.m.0.m.1.cv1.conv,conv2d,202,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,0,7372800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.m.1.cv1.bn,batch_norm,203,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,204,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16.m.0.m.1.cv2.conv,conv2d,205,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,0,7372800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.m.1.cv2.bn,batch_norm,206,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,207,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16.m.0.m.1,add,208,1,"[[1, 16, 40, 40], [1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,25600,25600,0,0,0,,204800,102400,elementwise,,,,,
+320,checkpoint,operation,model.16.m.0.cv2.conv,conv2d,209,1,"[[1, 32, 40, 40]]","[1, 16, 40, 40]",819200,1638400,0,1638400,0,512,2048,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.cv2.bn,batch_norm,210,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,211,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16.m.0,cat,212,1,"[[1, 16, 40, 40], [1, 16, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.16.m.0.cv3.conv,conv2d,213,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",1638400,3276800,0,3276800,0,1024,4096,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.16.m.0.cv3.bn,batch_norm,214,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,102400,102400,0,64,256,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,215,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.16,cat,216,1,"[[1, 32, 40, 40], [1, 32, 40, 40], [1, 32, 40, 40]]","[1, 96, 40, 40]",0,0,0,0,0,0,0,,614400,614400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.16.cv2.conv,conv2d,217,1,"[[1, 96, 40, 40]]","[1, 64, 40, 40]",9830400,19660800,0,19660800,0,6144,24576,,614400,409600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.16.cv2.bn,batch_norm,218,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,219,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.17.conv,conv2d,220,1,"[[1, 64, 40, 40]]","[1, 64, 20, 20]",14745600,29491200,0,29491200,0,36864,147456,,409600,102400,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.17.bn,batch_norm,221,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,51200,51200,0,128,512,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,222,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.18,cat,223,1,"[[1, 64, 20, 20], [1, 128, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.19.cv1.conv,conv2d,224,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,0,19660800,0,24576,98304,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.19.cv1.bn,batch_norm,225,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,226,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19,chunk,227,1,"[[1, 128, 20, 20]]","[[1, 64, 20, 20], [1, 64, 20, 20]]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.19.m.0.cv1.conv,conv2d,228,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,0,1638400,0,2048,8192,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.cv1.bn,batch_norm,229,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,230,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19.m.0.m.0.cv1.conv,conv2d,231,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.m.0.cv1.bn,batch_norm,232,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,233,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19.m.0.m.0.cv2.conv,conv2d,234,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.m.0.cv2.bn,batch_norm,235,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,236,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19.m.0.m.0,add,237,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.19.m.0.m.1.cv1.conv,conv2d,238,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.m.1.cv1.bn,batch_norm,239,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,240,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19.m.0.m.1.cv2.conv,conv2d,241,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.m.1.cv2.bn,batch_norm,242,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,243,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19.m.0.m.1,add,244,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.19.m.0.cv2.conv,conv2d,245,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,0,1638400,0,2048,8192,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.cv2.bn,batch_norm,246,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,247,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19.m.0,cat,248,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.19.m.0.cv3.conv,conv2d,249,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",1638400,3276800,0,3276800,0,4096,16384,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.19.m.0.cv3.bn,batch_norm,250,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,51200,51200,0,128,512,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,251,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.19,cat,252,1,"[[1, 64, 20, 20], [1, 64, 20, 20], [1, 64, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.19.cv2.conv,conv2d,253,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,0,19660800,0,24576,98304,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.19.cv2.bn,batch_norm,254,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,255,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.20.conv,conv2d,256,1,"[[1, 128, 20, 20]]","[1, 128, 10, 10]",14745600,29491200,0,29491200,0,147456,589824,,204800,51200,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.20.bn,batch_norm,257,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,258,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.21,cat,259,1,"[[1, 128, 10, 10], [1, 256, 10, 10]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,,153600,153600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.cv1.conv,conv2d,260,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",9830400,19660800,0,19660800,0,98304,393216,,153600,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.22.cv1.bn,batch_norm,261,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,262,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.22,chunk,263,1,"[[1, 256, 10, 10]]","[[1, 128, 10, 10], [1, 128, 10, 10]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.0.cv1.conv,conv2d,264,1,"[[1, 128, 10, 10]]","[1, 64, 10, 10]",7372800,14745600,0,14745600,0,73728,294912,,51200,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.22.m.0.0.cv1.bn,batch_norm,265,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,266,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.22.m.0.0.cv2.conv,conv2d,267,1,"[[1, 64, 10, 10]]","[1, 128, 10, 10]",7372800,14745600,0,14745600,0,73728,294912,,25600,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.22.m.0.0.cv2.bn,batch_norm,268,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,269,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.22.m.0.0,add,270,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn.qkv.conv,conv2d,271,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.22.m.0.1.attn.qkv.bn,batch_norm,272,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,view,273,1,"[[1, 256, 10, 10]]","[1, 2, 128, 100]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,split_with_sizes,274,1,"[[1, 2, 128, 100]]","[[1, 2, 32, 100], [1, 2, 32, 100], [1, 2, 64, 100]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,mul,275,1,"[[1, 2, 32, 100]]","[1, 2, 32, 100]",0,0,6400,6400,0,0,0,,25600,25600,elementwise,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,transpose,276,1,"[[1, 2, 32, 100]]","[1, 2, 100, 32]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,matmul,277,1,"[[1, 2, 100, 32], [1, 2, 32, 100]]","[1, 2, 100, 100]",640000,1280000,0,1280000,0,0,0,,51200,80000,matrix_multiply,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,softmax,278,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,transpose,279,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,matmul,280,1,"[[1, 2, 64, 100], [1, 2, 100, 100]]","[1, 2, 64, 100]",1280000,2560000,0,2560000,0,0,0,,131200,51200,matrix_multiply,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,view,281,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,reshape,282,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn.pe.conv,conv2d,283,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",115200,230400,0,230400,0,1152,4608,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,checkpoint,operation,model.22.m.0.1.attn.pe.bn,batch_norm,284,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn,add,285,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.22.m.0.1.attn.proj.conv,conv2d,286,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",1638400,3276800,0,3276800,0,16384,65536,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.22.m.0.1.attn.proj.bn,batch_norm,287,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.22.m.0.1,add,288,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.22.m.0.1.ffn.0.conv,conv2d,289,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.22.m.0.1.ffn.0.bn,batch_norm,290,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,291,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.22.m.0.1.ffn.1.conv,conv2d,292,1,"[[1, 256, 10, 10]]","[1, 128, 10, 10]",3276800,6553600,0,6553600,0,32768,131072,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.22.m.0.1.ffn.1.bn,batch_norm,293,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,25600,25600,0,256,1024,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.22.m.0.1,add,294,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,checkpoint,operation,model.22,cat,295,1,"[[1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,,153600,153600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.22.cv2.conv,conv2d,296,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",9830400,19660800,0,19660800,0,98304,393216,,153600,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.22.cv2.bn,batch_norm,297,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,298,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.0.0.conv,conv2d,299,1,"[[1, 64, 40, 40]]","[1, 16, 40, 40]",14745600,29491200,0,29491200,0,9216,36864,,409600,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv2.0.0.bn,batch_norm,300,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,301,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.0.1.conv,conv2d,302,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,0,7372800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv2.0.1.bn,batch_norm,303,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,304,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.0.2,conv2d,305,1,"[[1, 16, 40, 40]]","[1, 4, 40, 40]",102400,204800,6400,211200,0,68,272,,102400,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,306,1,"[[1, 4, 40, 40]]","[1, 4, 1600]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv2.1.0.conv,conv2d,307,1,"[[1, 128, 20, 20]]","[1, 16, 20, 20]",7372800,14745600,0,14745600,0,18432,73728,,204800,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv2.1.0.bn,batch_norm,308,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,12800,12800,0,32,128,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,309,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.1.1.conv,conv2d,310,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",921600,1843200,0,1843200,0,2304,9216,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv2.1.1.bn,batch_norm,311,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,12800,12800,0,32,128,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,312,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.1.2,conv2d,313,1,"[[1, 16, 20, 20]]","[1, 4, 20, 20]",25600,51200,1600,52800,0,68,272,,25600,6400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,314,1,"[[1, 4, 20, 20]]","[1, 4, 400]",0,0,0,0,0,0,0,,6400,6400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv2.2.0.conv,conv2d,315,1,"[[1, 256, 10, 10]]","[1, 16, 10, 10]",3686400,7372800,0,7372800,0,36864,147456,,102400,6400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv2.2.0.bn,batch_norm,316,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,3200,3200,0,32,128,,6400,6400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,317,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,0,0,0,0,0,,6400,6400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.2.1.conv,conv2d,318,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",230400,460800,0,460800,0,2304,9216,,6400,6400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv2.2.1.bn,batch_norm,319,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,3200,3200,0,32,128,,6400,6400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,320,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,0,0,0,0,0,,6400,6400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv2.2.2,conv2d,321,1,"[[1, 16, 10, 10]]","[1, 4, 10, 10]",6400,12800,400,13200,0,68,272,,6400,1600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,322,1,"[[1, 4, 10, 10]]","[1, 4, 100]",0,0,0,0,0,0,0,,1600,1600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,323,1,"[[1, 4, 1600], [1, 4, 400], [1, 4, 100]]","[1, 4, 2100]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv3.0.0.0.conv,conv2d,324,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",921600,1843200,0,1843200,0,576,2304,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",64
+320,checkpoint,operation,model.23.cv3.0.0.0.bn,batch_norm,325,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,326,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.0.0.1.conv,conv2d,327,1,"[[1, 64, 40, 40]]","[1, 80, 40, 40]",8192000,16384000,0,16384000,0,5120,20480,,409600,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.cv3.0.0.1.bn,batch_norm,328,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,256000,256000,0,160,640,,512000,512000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,329,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.0.1.0.conv,conv2d,330,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",1152000,2304000,0,2304000,0,720,2880,,512000,512000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,checkpoint,operation,model.23.cv3.0.1.0.bn,batch_norm,331,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,256000,256000,0,160,640,,512000,512000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,332,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.0.1.1.conv,conv2d,333,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",10240000,20480000,0,20480000,0,6400,25600,,512000,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.cv3.0.1.1.bn,batch_norm,334,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,256000,256000,0,160,640,,512000,512000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,335,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.0.2,conv2d,336,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",10240000,20480000,128000,20608000,0,6480,25920,,512000,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,337,1,"[[1, 80, 40, 40]]","[1, 80, 1600]",0,0,0,0,0,0,0,,512000,512000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv3.1.0.0.conv,conv2d,338,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",460800,921600,0,921600,0,1152,4608,,204800,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,checkpoint,operation,model.23.cv3.1.0.0.bn,batch_norm,339,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,340,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.1.0.1.conv,conv2d,341,1,"[[1, 128, 20, 20]]","[1, 80, 20, 20]",4096000,8192000,0,8192000,0,10240,40960,,204800,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.cv3.1.0.1.bn,batch_norm,342,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,64000,64000,0,160,640,,128000,128000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,343,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.1.1.0.conv,conv2d,344,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",288000,576000,0,576000,0,720,2880,,128000,128000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,checkpoint,operation,model.23.cv3.1.1.0.bn,batch_norm,345,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,64000,64000,0,160,640,,128000,128000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,346,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.1.1.1.conv,conv2d,347,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",2560000,5120000,0,5120000,0,6400,25600,,128000,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.cv3.1.1.1.bn,batch_norm,348,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,64000,64000,0,160,640,,128000,128000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,349,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.1.2,conv2d,350,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",2560000,5120000,32000,5152000,0,6480,25920,,128000,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,351,1,"[[1, 80, 20, 20]]","[1, 80, 400]",0,0,0,0,0,0,0,,128000,128000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv3.2.0.0.conv,conv2d,352,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",230400,460800,0,460800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",256
+320,checkpoint,operation,model.23.cv3.2.0.0.bn,batch_norm,353,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,354,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.2.0.1.conv,conv2d,355,1,"[[1, 256, 10, 10]]","[1, 80, 10, 10]",2048000,4096000,0,4096000,0,20480,81920,,102400,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.cv3.2.0.1.bn,batch_norm,356,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,16000,16000,0,160,640,,32000,32000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,357,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.2.1.0.conv,conv2d,358,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",72000,144000,0,144000,0,720,2880,,32000,32000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,checkpoint,operation,model.23.cv3.2.1.0.bn,batch_norm,359,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,16000,16000,0,160,640,,32000,32000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,360,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.2.1.1.conv,conv2d,361,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",640000,1280000,0,1280000,0,6400,25600,,32000,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.cv3.2.1.1.bn,batch_norm,362,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,16000,16000,0,160,640,,32000,32000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,363,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv3.2.2,conv2d,364,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",640000,1280000,8000,1288000,0,6480,25920,,32000,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,365,1,"[[1, 80, 10, 10]]","[1, 80, 100]",0,0,0,0,0,0,0,,32000,32000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,366,1,"[[1, 80, 1600], [1, 80, 400], [1, 80, 100]]","[1, 80, 2100]",0,0,0,0,0,0,0,,672000,672000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv4.0.0.conv,conv2d,367,1,"[[1, 64, 40, 40]]","[1, 32, 40, 40]",29491200,58982400,0,58982400,0,18432,73728,,409600,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv4.0.0.bn,batch_norm,368,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,102400,102400,0,64,256,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,369,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv4.0.1.conv,conv2d,370,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",14745600,29491200,0,29491200,0,9216,36864,,204800,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv4.0.1.bn,batch_norm,371,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,102400,102400,0,64,256,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,372,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv4.0.2,conv2d,373,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",1638400,3276800,51200,3328000,0,1056,4224,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,374,1,"[[1, 32, 40, 40]]","[1, 32, 1600]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv4.1.0.conv,conv2d,375,1,"[[1, 128, 20, 20]]","[1, 32, 20, 20]",14745600,29491200,0,29491200,0,36864,147456,,204800,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv4.1.0.bn,batch_norm,376,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,377,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv4.1.1.conv,conv2d,378,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv4.1.1.bn,batch_norm,379,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,380,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv4.1.2,conv2d,381,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",409600,819200,12800,832000,0,1056,4224,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,382,1,"[[1, 32, 20, 20]]","[1, 32, 400]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.cv4.2.0.conv,conv2d,383,1,"[[1, 256, 10, 10]]","[1, 32, 10, 10]",7372800,14745600,0,14745600,0,73728,294912,,102400,12800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv4.2.0.bn,batch_norm,384,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,6400,6400,0,64,256,,12800,12800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,385,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,0,0,0,0,0,,12800,12800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv4.2.1.conv,conv2d,386,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",921600,1843200,0,1843200,0,9216,36864,,12800,12800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.cv4.2.1.bn,batch_norm,387,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,6400,6400,0,64,256,,12800,12800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,388,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,0,0,0,0,0,,12800,12800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.cv4.2.2,conv2d,389,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",102400,204800,3200,208000,0,1056,4224,,12800,12800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,390,1,"[[1, 32, 10, 10]]","[1, 32, 100]",0,0,0,0,0,0,0,,12800,12800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,391,1,"[[1, 32, 1600], [1, 32, 400], [1, 32, 100]]","[1, 32, 2100]",0,0,0,0,0,0,0,,268800,268800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.conv,conv2d,392,1,"[[1, 64, 40, 40]]","[1, 16, 40, 40]",14745600,29491200,0,29491200,0,9216,36864,,409600,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv2.0.0.bn,batch_norm,393,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.act,silu_,394,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.1.conv,conv2d,395,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,0,7372800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv2.0.1.bn,batch_norm,396,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,51200,51200,0,32,128,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.act,silu_,397,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.2,conv2d,398,1,"[[1, 16, 40, 40]]","[1, 4, 40, 40]",102400,204800,6400,211200,0,68,272,,102400,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,399,1,"[[1, 4, 40, 40]]","[1, 4, 1600]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.1.0.conv,conv2d,400,1,"[[1, 128, 20, 20]]","[1, 16, 20, 20]",7372800,14745600,0,14745600,0,18432,73728,,204800,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv2.1.0.bn,batch_norm,401,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,12800,12800,0,32,128,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.act,silu_,402,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.1.1.conv,conv2d,403,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",921600,1843200,0,1843200,0,2304,9216,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv2.1.1.bn,batch_norm,404,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,12800,12800,0,32,128,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.act,silu_,405,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.1.2,conv2d,406,1,"[[1, 16, 20, 20]]","[1, 4, 20, 20]",25600,51200,1600,52800,0,68,272,,25600,6400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,407,1,"[[1, 4, 20, 20]]","[1, 4, 400]",0,0,0,0,0,0,0,,6400,6400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.2.0.conv,conv2d,408,1,"[[1, 256, 10, 10]]","[1, 16, 10, 10]",3686400,7372800,0,7372800,0,36864,147456,,102400,6400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv2.2.0.bn,batch_norm,409,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,3200,3200,0,32,128,,6400,6400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.act,silu_,410,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,0,0,0,0,0,,6400,6400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.2.1.conv,conv2d,411,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",230400,460800,0,460800,0,2304,9216,,6400,6400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv2.2.1.bn,batch_norm,412,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,3200,3200,0,32,128,,6400,6400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.0.0.act,silu_,413,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,0,0,0,0,0,,6400,6400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv2.2.2,conv2d,414,1,"[[1, 16, 10, 10]]","[1, 4, 10, 10]",6400,12800,400,13200,0,68,272,,6400,1600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,415,1,"[[1, 4, 10, 10]]","[1, 4, 100]",0,0,0,0,0,0,0,,1600,1600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,416,1,"[[1, 4, 1600], [1, 4, 400], [1, 4, 100]]","[1, 4, 2100]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.conv,conv2d,417,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",921600,1843200,0,1843200,0,576,2304,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",64
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.bn,batch_norm,418,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,419,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.1.conv,conv2d,420,1,"[[1, 64, 40, 40]]","[1, 80, 40, 40]",8192000,16384000,0,16384000,0,5120,20480,,409600,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv3.0.0.1.bn,batch_norm,421,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,256000,256000,0,160,640,,512000,512000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,422,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.1.0.conv,conv2d,423,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",1152000,2304000,0,2304000,0,720,2880,,512000,512000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,checkpoint,operation,model.23.one2one_cv3.0.1.0.bn,batch_norm,424,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,256000,256000,0,160,640,,512000,512000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,425,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.1.1.conv,conv2d,426,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",10240000,20480000,0,20480000,0,6400,25600,,512000,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv3.0.1.1.bn,batch_norm,427,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,256000,256000,0,160,640,,512000,512000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,428,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.2,conv2d,429,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",10240000,20480000,128000,20608000,0,6480,25920,,512000,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,430,1,"[[1, 80, 40, 40]]","[1, 80, 1600]",0,0,0,0,0,0,0,,512000,512000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.1.0.0.conv,conv2d,431,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",460800,921600,0,921600,0,1152,4608,,204800,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,checkpoint,operation,model.23.one2one_cv3.1.0.0.bn,batch_norm,432,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,102400,102400,0,256,1024,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,433,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.1.0.1.conv,conv2d,434,1,"[[1, 128, 20, 20]]","[1, 80, 20, 20]",4096000,8192000,0,8192000,0,10240,40960,,204800,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv3.1.0.1.bn,batch_norm,435,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,64000,64000,0,160,640,,128000,128000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,436,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.1.1.0.conv,conv2d,437,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",288000,576000,0,576000,0,720,2880,,128000,128000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,checkpoint,operation,model.23.one2one_cv3.1.1.0.bn,batch_norm,438,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,64000,64000,0,160,640,,128000,128000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,439,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.1.1.1.conv,conv2d,440,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",2560000,5120000,0,5120000,0,6400,25600,,128000,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv3.1.1.1.bn,batch_norm,441,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,64000,64000,0,160,640,,128000,128000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,442,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.1.2,conv2d,443,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",2560000,5120000,32000,5152000,0,6480,25920,,128000,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,444,1,"[[1, 80, 20, 20]]","[1, 80, 400]",0,0,0,0,0,0,0,,128000,128000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.2.0.0.conv,conv2d,445,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",230400,460800,0,460800,0,2304,9216,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",256
+320,checkpoint,operation,model.23.one2one_cv3.2.0.0.bn,batch_norm,446,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,51200,51200,0,512,2048,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,447,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.2.0.1.conv,conv2d,448,1,"[[1, 256, 10, 10]]","[1, 80, 10, 10]",2048000,4096000,0,4096000,0,20480,81920,,102400,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv3.2.0.1.bn,batch_norm,449,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,16000,16000,0,160,640,,32000,32000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,450,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.2.1.0.conv,conv2d,451,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",72000,144000,0,144000,0,720,2880,,32000,32000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,checkpoint,operation,model.23.one2one_cv3.2.1.0.bn,batch_norm,452,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,16000,16000,0,160,640,,32000,32000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,453,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.2.1.1.conv,conv2d,454,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",640000,1280000,0,1280000,0,6400,25600,,32000,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv3.2.1.1.bn,batch_norm,455,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,16000,16000,0,160,640,,32000,32000,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.0.0.0.act,silu_,456,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv3.2.2,conv2d,457,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",640000,1280000,8000,1288000,0,6480,25920,,32000,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,458,1,"[[1, 80, 10, 10]]","[1, 80, 100]",0,0,0,0,0,0,0,,32000,32000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,459,1,"[[1, 80, 1600], [1, 80, 400], [1, 80, 100]]","[1, 80, 2100]",0,0,0,0,0,0,0,,672000,672000,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.conv,conv2d,460,1,"[[1, 64, 40, 40]]","[1, 32, 40, 40]",29491200,58982400,0,58982400,0,18432,73728,,409600,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv4.0.0.bn,batch_norm,461,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,102400,102400,0,64,256,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.act,silu_,462,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.1.conv,conv2d,463,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",14745600,29491200,0,29491200,0,9216,36864,,204800,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv4.0.1.bn,batch_norm,464,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,102400,102400,0,64,256,,204800,204800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.act,silu_,465,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.2,conv2d,466,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",1638400,3276800,51200,3328000,0,1056,4224,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,467,1,"[[1, 32, 40, 40]]","[1, 32, 1600]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.1.0.conv,conv2d,468,1,"[[1, 128, 20, 20]]","[1, 32, 20, 20]",14745600,29491200,0,29491200,0,36864,147456,,204800,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv4.1.0.bn,batch_norm,469,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.act,silu_,470,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.1.1.conv,conv2d,471,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,0,7372800,0,9216,36864,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv4.1.1.bn,batch_norm,472,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,25600,25600,0,64,256,,51200,51200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.act,silu_,473,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.1.2,conv2d,474,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",409600,819200,12800,832000,0,1056,4224,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,475,1,"[[1, 32, 20, 20]]","[1, 32, 400]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.2.0.conv,conv2d,476,1,"[[1, 256, 10, 10]]","[1, 32, 10, 10]",7372800,14745600,0,14745600,0,73728,294912,,102400,12800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv4.2.0.bn,batch_norm,477,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,6400,6400,0,64,256,,12800,12800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.act,silu_,478,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,0,0,0,0,0,,12800,12800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.2.1.conv,conv2d,479,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",921600,1843200,0,1843200,0,9216,36864,,12800,12800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.one2one_cv4.2.1.bn,batch_norm,480,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,6400,6400,0,64,256,,12800,12800,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.0.0.act,silu_,481,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,0,0,0,0,0,,12800,12800,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.one2one_cv4.2.2,conv2d,482,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",102400,204800,3200,208000,0,1056,4224,,12800,12800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23,view,483,1,"[[1, 32, 10, 10]]","[1, 32, 100]",0,0,0,0,0,0,0,,12800,12800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,484,1,"[[1, 32, 1600], [1, 32, 400], [1, 32, 100]]","[1, 32, 2100]",0,0,0,0,0,0,0,,268800,268800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,unsqueeze,485,1,"[[2, 2100]]","[1, 2, 2100]",0,0,0,0,0,0,0,,16800,16800,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,chunk,486,1,"[[1, 4, 2100]]","[[1, 2, 2100], [1, 2, 2100]]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,sub,487,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,checkpoint,operation,model.23,add,488,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,checkpoint,operation,model.23,add,489,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,checkpoint,operation,model.23,div,490,1,"[[1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,16800,16800,elementwise,,,,,
+320,checkpoint,operation,model.23,sub,491,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,checkpoint,operation,model.23,cat,492,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 4, 2100]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,mul,493,1,"[[1, 4, 2100], [1, 2100]]","[1, 4, 2100]",0,0,8400,8400,0,0,0,,42000,33600,elementwise,,,,,
+320,checkpoint,operation,model.23,sigmoid,494,1,"[[1, 80, 2100]]","[1, 80, 2100]",0,0,0,0,0,0,0,,672000,672000,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23,cat,495,1,"[[1, 4, 2100], [1, 80, 2100]]","[1, 84, 2100]",0,0,0,0,0,0,0,,705600,705600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23,cat,496,1,"[[1, 84, 2100], [1, 32, 2100]]","[1, 116, 2100]",0,0,0,0,0,0,0,,974400,974400,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.proto.feat_refine.0.conv,conv2d,497,1,"[[1, 128, 20, 20]]","[1, 64, 20, 20]",3276800,6553600,0,6553600,0,8192,32768,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.feat_refine.0.bn,batch_norm,498,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,51200,51200,0,128,512,,102400,102400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,499,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.proto,upsample_nearest2d,500,1,"[[1, 64, 20, 20]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,102400,409600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.proto,add,501,1,"[[1, 64, 40, 40], [1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,102400,102400,0,0,0,,819200,409600,elementwise,,,,,
+320,checkpoint,operation,model.23.proto.feat_refine.1.conv,conv2d,502,1,"[[1, 256, 10, 10]]","[1, 64, 10, 10]",1638400,3276800,0,3276800,0,16384,65536,,102400,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.feat_refine.1.bn,batch_norm,503,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,12800,12800,0,128,512,,25600,25600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,504,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.proto,upsample_nearest2d,505,1,"[[1, 64, 10, 10]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,25600,409600,shape_or_data_movement,,,,,
+320,checkpoint,operation,model.23.proto,add,506,1,"[[1, 64, 40, 40], [1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,102400,102400,0,0,0,,819200,409600,elementwise,,,,,
+320,checkpoint,operation,model.23.proto.feat_fuse.conv,conv2d,507,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",58982400,117964800,0,117964800,0,36864,147456,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.feat_fuse.bn,batch_norm,508,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,509,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.proto.cv1.conv,conv2d,510,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",58982400,117964800,0,117964800,0,36864,147456,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.cv1.bn,batch_norm,511,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,204800,204800,0,128,512,,409600,409600,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,512,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.proto.upsample,conv_transpose2d,513,1,"[[1, 64, 40, 40]]","[1, 64, 80, 80]",26214400,52428800,409600,52838400,0,16448,65792,,409600,1638400,convolution_and_bias,"[2, 2]","[2, 2]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.cv2.conv,conv2d,514,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",235929600,471859200,0,471859200,0,36864,147456,,1638400,1638400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.cv2.bn,batch_norm,515,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",0,0,819200,819200,0,128,512,,1638400,1638400,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,516,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",0,0,0,0,0,0,0,,1638400,1638400,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23.proto.cv3.conv,conv2d,517,1,"[[1, 64, 80, 80]]","[1, 32, 80, 80]",13107200,26214400,0,26214400,0,2048,8192,,1638400,819200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,checkpoint,operation,model.23.proto.cv3.bn,batch_norm,518,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,409600,409600,0,64,256,,819200,819200,equivalent_eval_affine,,,,,
+320,checkpoint,operation,model.0.act,silu_,519,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,checkpoint,operation,model.23,detach,520,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,shape_or_data_movement,,,,,
+320,fused_predictor,top_level,model.0,Conv,,1,"[[1, 3, 320, 320]]","[1, 16, 160, 160]",11059200,22118400,409600,22528000,0,448,1792,0,1228800,1638400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.1,Conv,,1,"[[1, 16, 160, 160]]","[1, 32, 80, 80]",29491200,58982400,204800,59187200,0,4640,18560,0,1638400,819200,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.2,C3k2,,1,"[[1, 32, 80, 80]]","[1, 64, 80, 80]",40960000,81920000,870400,82790400,0,6520,26080,0,819200,1638400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.3,Conv,,1,"[[1, 64, 80, 80]]","[1, 64, 40, 40]",58982400,117964800,102400,118067200,0,36928,147712,0,1638400,409600,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.4,C3k2,,1,"[[1, 64, 40, 40]]","[1, 128, 40, 40]",40960000,81920000,435200,82355200,0,25840,103360,0,409600,819200,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.5,Conv,,1,"[[1, 128, 40, 40]]","[1, 128, 20, 20]",58982400,117964800,51200,118016000,0,147584,590336,0,819200,204800,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.6,C3k2,,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",34406400,68812800,230400,69043200,0,86528,346112,0,204800,204800,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.7,Conv,,1,"[[1, 128, 20, 20]]","[1, 256, 10, 10]",29491200,58982400,25600,59008000,0,295168,1180672,0,204800,102400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.8,C3k2,,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",34406400,68812800,115200,68928000,0,345088,1380352,0,102400,102400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.9,SPPF,,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",16384000,32768000,64000,32832000,705024,164224,656896,0,102400,102400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.10,C2PSA,,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",26611200,53222400,185600,53408000,0,248320,993280,0,102400,102400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.11,Upsample,,1,"[[1, 256, 10, 10]]","[1, 256, 20, 20]",0,0,0,0,0,0,0,0,102400,409600,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.12,Concat,,1,"[[[1, 256, 20, 20], [1, 128, 20, 20]]]","[1, 384, 20, 20]",0,0,0,0,0,0,0,0,614400,614400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.13,C3k2,,1,"[[1, 384, 20, 20]]","[1, 128, 20, 20]",47513600,95027200,230400,95257600,0,119296,477184,0,614400,204800,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.14,Upsample,,1,"[[1, 128, 20, 20]]","[1, 128, 40, 40]",0,0,0,0,0,0,0,0,204800,819200,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.15,Concat,,1,"[[[1, 128, 40, 40], [1, 128, 40, 40]]]","[1, 256, 40, 40]",0,0,0,0,0,0,0,0,1638400,1638400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.16,C3k2,,1,"[[1, 256, 40, 40]]","[1, 64, 40, 40]",54067200,108134400,460800,108595200,0,34048,136192,0,1638400,409600,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.17,Conv,,1,"[[1, 64, 40, 40]]","[1, 64, 20, 20]",14745600,29491200,25600,29516800,0,36928,147712,0,409600,102400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.18,Concat,,1,"[[[1, 64, 20, 20], [1, 128, 20, 20]]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,0,307200,307200,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.19,C3k2,,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",37683200,75366400,230400,75596800,0,94720,378880,0,307200,204800,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.20,Conv,,1,"[[1, 128, 20, 20]]","[1, 128, 10, 10]",14745600,29491200,12800,29504000,0,147584,590336,0,204800,51200,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.21,Concat,,1,"[[[1, 128, 10, 10], [1, 256, 10, 10]]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,0,153600,153600,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.22,C3k2,,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",47910400,95820800,217600,96038400,0,461504,1846016,0,153600,102400,inclusive_top_level,,,,,
+320,fused_predictor,top_level,model.23,Segment26,,1,"[[[1, 64, 40, 40], [1, 128, 20, 20], [1, 256, 10, 10]]]","[[[1, 116, 2100], [1, 32, 80, 80]], {""boxes"": [1, 4, 2100], ""scores"": [1, 80, 2100], ""feats"": [[1, 64, 40, 40], [1, 128, 20, 20], [1, 256, 10, 10]], ""mask_coefficient"": [1, 32, 2100], ""proto"": [1, 32, 80, 80]}]",546363200,1092726400,2623400,1095349800,0,467612,1870448,0,716800,3484800,inclusive_top_level,,,,,
+320,fused_predictor,operation,model.0.conv,conv2d,1,1,"[[1, 3, 320, 320]]","[1, 16, 160, 160]",11059200,22118400,409600,22528000,0,448,1792,,1228800,1638400,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,2,1,"[[1, 16, 160, 160]]","[1, 16, 160, 160]",0,0,0,0,0,0,0,,1638400,1638400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.1.conv,conv2d,3,1,"[[1, 16, 160, 160]]","[1, 32, 80, 80]",29491200,58982400,204800,59187200,0,4640,18560,,1638400,819200,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,4,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.2.cv1.conv,conv2d,5,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",6553600,13107200,204800,13312000,0,1056,4224,,819200,819200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,6,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.2,chunk,7,1,"[[1, 32, 80, 80]]","[[1, 16, 80, 80], [1, 16, 80, 80]]",0,0,0,0,0,0,0,,819200,819200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.2.m.0.cv1.conv,conv2d,8,1,"[[1, 16, 80, 80]]","[1, 8, 80, 80]",7372800,14745600,51200,14796800,0,1160,4640,,409600,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,9,1,"[[1, 8, 80, 80]]","[1, 8, 80, 80]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.2.m.0.cv2.conv,conv2d,10,1,"[[1, 8, 80, 80]]","[1, 16, 80, 80]",7372800,14745600,102400,14848000,0,1168,4672,,204800,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,11,1,"[[1, 16, 80, 80]]","[1, 16, 80, 80]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.2.m.0,add,12,1,"[[1, 16, 80, 80], [1, 16, 80, 80]]","[1, 16, 80, 80]",0,0,102400,102400,0,0,0,,819200,409600,elementwise,,,,,
+320,fused_predictor,operation,model.2,cat,13,1,"[[1, 16, 80, 80], [1, 16, 80, 80], [1, 16, 80, 80]]","[1, 48, 80, 80]",0,0,0,0,0,0,0,,1228800,1228800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.2.cv2.conv,conv2d,14,1,"[[1, 48, 80, 80]]","[1, 64, 80, 80]",19660800,39321600,409600,39731200,0,3136,12544,,1228800,1638400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,15,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",0,0,0,0,0,0,0,,1638400,1638400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.3.conv,conv2d,16,1,"[[1, 64, 80, 80]]","[1, 64, 40, 40]",58982400,117964800,102400,118067200,0,36928,147712,,1638400,409600,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,17,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.4.cv1.conv,conv2d,18,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",6553600,13107200,102400,13209600,0,4160,16640,,409600,409600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,19,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.4,chunk,20,1,"[[1, 64, 40, 40]]","[[1, 32, 40, 40], [1, 32, 40, 40]]",0,0,0,0,0,0,0,,409600,409600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.4.m.0.cv1.conv,conv2d,21,1,"[[1, 32, 40, 40]]","[1, 16, 40, 40]",7372800,14745600,25600,14771200,0,4624,18496,,204800,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,22,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.4.m.0.cv2.conv,conv2d,23,1,"[[1, 16, 40, 40]]","[1, 32, 40, 40]",7372800,14745600,51200,14796800,0,4640,18560,,102400,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,24,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.4.m.0,add,25,1,"[[1, 32, 40, 40], [1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,51200,51200,0,0,0,,409600,204800,elementwise,,,,,
+320,fused_predictor,operation,model.4,cat,26,1,"[[1, 32, 40, 40], [1, 32, 40, 40], [1, 32, 40, 40]]","[1, 96, 40, 40]",0,0,0,0,0,0,0,,614400,614400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.4.cv2.conv,conv2d,27,1,"[[1, 96, 40, 40]]","[1, 128, 40, 40]",19660800,39321600,204800,39526400,0,12416,49664,,614400,819200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,28,1,"[[1, 128, 40, 40]]","[1, 128, 40, 40]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.5.conv,conv2d,29,1,"[[1, 128, 40, 40]]","[1, 128, 20, 20]",58982400,117964800,51200,118016000,0,147584,590336,,819200,204800,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,30,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.cv1.conv,conv2d,31,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",6553600,13107200,51200,13158400,0,16512,66048,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,32,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6,chunk,33,1,"[[1, 128, 20, 20]]","[[1, 64, 20, 20], [1, 64, 20, 20]]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.6.m.0.cv1.conv,conv2d,34,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,12800,1651200,0,2080,8320,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,35,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.m.0.m.0.cv1.conv,conv2d,36,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,37,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.m.0.m.0.cv2.conv,conv2d,38,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,39,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.m.0.m.0,add,40,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.6.m.0.m.1.cv1.conv,conv2d,41,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,42,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.m.0.m.1.cv2.conv,conv2d,43,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,44,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.m.0.m.1,add,45,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.6.m.0.cv2.conv,conv2d,46,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,12800,1651200,0,2080,8320,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,47,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6.m.0,cat,48,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.6.m.0.cv3.conv,conv2d,49,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",1638400,3276800,25600,3302400,0,4160,16640,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,50,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.6,cat,51,1,"[[1, 64, 20, 20], [1, 64, 20, 20], [1, 64, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.6.cv2.conv,conv2d,52,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,51200,19712000,0,24704,98816,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,53,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.7.conv,conv2d,54,1,"[[1, 128, 20, 20]]","[1, 256, 10, 10]",29491200,58982400,25600,59008000,0,295168,1180672,,204800,102400,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,55,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.cv1.conv,conv2d,56,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",6553600,13107200,25600,13132800,0,65792,263168,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,57,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8,chunk,58,1,"[[1, 256, 10, 10]]","[[1, 128, 10, 10], [1, 128, 10, 10]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.8.m.0.cv1.conv,conv2d,59,1,"[[1, 128, 10, 10]]","[1, 64, 10, 10]",819200,1638400,6400,1644800,0,8256,33024,,51200,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,60,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.m.0.m.0.cv1.conv,conv2d,61,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,6400,7379200,0,36928,147712,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,62,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.m.0.m.0.cv2.conv,conv2d,63,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,6400,7379200,0,36928,147712,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,64,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.m.0.m.0,add,65,1,"[[1, 64, 10, 10], [1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,6400,6400,0,0,0,,51200,25600,elementwise,,,,,
+320,fused_predictor,operation,model.8.m.0.m.1.cv1.conv,conv2d,66,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,6400,7379200,0,36928,147712,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,67,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.m.0.m.1.cv2.conv,conv2d,68,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",3686400,7372800,6400,7379200,0,36928,147712,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,69,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.m.0.m.1,add,70,1,"[[1, 64, 10, 10], [1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,6400,6400,0,0,0,,51200,25600,elementwise,,,,,
+320,fused_predictor,operation,model.8.m.0.cv2.conv,conv2d,71,1,"[[1, 128, 10, 10]]","[1, 64, 10, 10]",819200,1638400,6400,1644800,0,8256,33024,,51200,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,72,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8.m.0,cat,73,1,"[[1, 64, 10, 10], [1, 64, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.8.m.0.cv3.conv,conv2d,74,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",1638400,3276800,12800,3289600,0,16512,66048,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,75,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.8,cat,76,1,"[[1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,,153600,153600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.8.cv2.conv,conv2d,77,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",9830400,19660800,25600,19686400,0,98560,394240,,153600,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,78,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.9.cv1.conv,conv2d,79,1,"[[1, 256, 10, 10]]","[1, 128, 10, 10]",3276800,6553600,12800,6566400,0,32896,131584,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.9.m,max_pool2d,80,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,235008,0,0,,51200,51200,valid_window_comparisons,,,,,
+320,fused_predictor,operation,model.9.m,max_pool2d,81,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,235008,0,0,,51200,51200,valid_window_comparisons,,,,,
+320,fused_predictor,operation,model.9.m,max_pool2d,82,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,235008,0,0,,51200,51200,valid_window_comparisons,,,,,
+320,fused_predictor,operation,model.9,cat,83,1,"[[1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10]]","[1, 512, 10, 10]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.9.cv2.conv,conv2d,84,1,"[[1, 512, 10, 10]]","[1, 256, 10, 10]",13107200,26214400,25600,26240000,0,131328,525312,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,85,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.9,add,86,1,"[[1, 256, 10, 10], [1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,25600,25600,0,0,0,,204800,102400,elementwise,,,,,
+320,fused_predictor,operation,model.10.cv1.conv,conv2d,87,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",6553600,13107200,25600,13132800,0,65792,263168,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,88,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.10,split_with_sizes,89,1,"[[1, 256, 10, 10]]","[[1, 128, 10, 10], [1, 128, 10, 10]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn.qkv.conv,conv2d,90,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,25600,6579200,0,33024,132096,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.10.m.0.attn,view,91,1,"[[1, 256, 10, 10]]","[1, 2, 128, 100]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,split_with_sizes,92,1,"[[1, 2, 128, 100]]","[[1, 2, 32, 100], [1, 2, 32, 100], [1, 2, 64, 100]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,mul,93,1,"[[1, 2, 32, 100]]","[1, 2, 32, 100]",0,0,6400,6400,0,0,0,,25600,25600,elementwise,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,transpose,94,1,"[[1, 2, 32, 100]]","[1, 2, 100, 32]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,matmul,95,1,"[[1, 2, 100, 32], [1, 2, 32, 100]]","[1, 2, 100, 100]",640000,1280000,0,1280000,0,0,0,,51200,80000,matrix_multiply,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,softmax,96,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,transpose,97,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,matmul,98,1,"[[1, 2, 64, 100], [1, 2, 100, 100]]","[1, 2, 64, 100]",1280000,2560000,0,2560000,0,0,0,,131200,51200,matrix_multiply,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,view,99,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn,reshape,100,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.m.0.attn.pe.conv,conv2d,101,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",115200,230400,12800,243200,0,1280,5120,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,fused_predictor,operation,model.10.m.0.attn,add,102,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.10.m.0.attn.proj.conv,conv2d,103,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",1638400,3276800,12800,3289600,0,16512,66048,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.10.m.0,add,104,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.10.m.0.ffn.0.conv,conv2d,105,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,25600,6579200,0,33024,132096,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,106,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.10.m.0.ffn.1.conv,conv2d,107,1,"[[1, 256, 10, 10]]","[1, 128, 10, 10]",3276800,6553600,12800,6566400,0,32896,131584,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.10.m.0,add,108,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.10,cat,109,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.10.cv2.conv,conv2d,110,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",6553600,13107200,25600,13132800,0,65792,263168,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,111,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.11,upsample_nearest2d,112,1,"[[1, 256, 10, 10]]","[1, 256, 20, 20]",0,0,0,0,0,0,0,,102400,409600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.12,cat,113,1,"[[1, 256, 20, 20], [1, 128, 20, 20]]","[1, 384, 20, 20]",0,0,0,0,0,0,0,,614400,614400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.13.cv1.conv,conv2d,114,1,"[[1, 384, 20, 20]]","[1, 128, 20, 20]",19660800,39321600,51200,39372800,0,49280,197120,,614400,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,115,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13,chunk,116,1,"[[1, 128, 20, 20]]","[[1, 64, 20, 20], [1, 64, 20, 20]]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.13.m.0.cv1.conv,conv2d,117,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,12800,1651200,0,2080,8320,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,118,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13.m.0.m.0.cv1.conv,conv2d,119,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,120,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13.m.0.m.0.cv2.conv,conv2d,121,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,122,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13.m.0.m.0,add,123,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.13.m.0.m.1.cv1.conv,conv2d,124,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,125,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13.m.0.m.1.cv2.conv,conv2d,126,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,127,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13.m.0.m.1,add,128,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.13.m.0.cv2.conv,conv2d,129,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,12800,1651200,0,2080,8320,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,130,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13.m.0,cat,131,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.13.m.0.cv3.conv,conv2d,132,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",1638400,3276800,25600,3302400,0,4160,16640,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,133,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.13,cat,134,1,"[[1, 64, 20, 20], [1, 64, 20, 20], [1, 64, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.13.cv2.conv,conv2d,135,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,51200,19712000,0,24704,98816,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,136,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.14,upsample_nearest2d,137,1,"[[1, 128, 20, 20]]","[1, 128, 40, 40]",0,0,0,0,0,0,0,,204800,819200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.15,cat,138,1,"[[1, 128, 40, 40], [1, 128, 40, 40]]","[1, 256, 40, 40]",0,0,0,0,0,0,0,,1638400,1638400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.16.cv1.conv,conv2d,139,1,"[[1, 256, 40, 40]]","[1, 64, 40, 40]",26214400,52428800,102400,52531200,0,16448,65792,,1638400,409600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,140,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16,chunk,141,1,"[[1, 64, 40, 40]]","[[1, 32, 40, 40], [1, 32, 40, 40]]",0,0,0,0,0,0,0,,409600,409600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.16.m.0.cv1.conv,conv2d,142,1,"[[1, 32, 40, 40]]","[1, 16, 40, 40]",819200,1638400,25600,1664000,0,528,2112,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,143,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16.m.0.m.0.cv1.conv,conv2d,144,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,25600,7398400,0,2320,9280,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,145,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16.m.0.m.0.cv2.conv,conv2d,146,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,25600,7398400,0,2320,9280,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,147,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16.m.0.m.0,add,148,1,"[[1, 16, 40, 40], [1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,25600,25600,0,0,0,,204800,102400,elementwise,,,,,
+320,fused_predictor,operation,model.16.m.0.m.1.cv1.conv,conv2d,149,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,25600,7398400,0,2320,9280,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,150,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16.m.0.m.1.cv2.conv,conv2d,151,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,25600,7398400,0,2320,9280,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,152,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16.m.0.m.1,add,153,1,"[[1, 16, 40, 40], [1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,25600,25600,0,0,0,,204800,102400,elementwise,,,,,
+320,fused_predictor,operation,model.16.m.0.cv2.conv,conv2d,154,1,"[[1, 32, 40, 40]]","[1, 16, 40, 40]",819200,1638400,25600,1664000,0,528,2112,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,155,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16.m.0,cat,156,1,"[[1, 16, 40, 40], [1, 16, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.16.m.0.cv3.conv,conv2d,157,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",1638400,3276800,51200,3328000,0,1056,4224,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,158,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.16,cat,159,1,"[[1, 32, 40, 40], [1, 32, 40, 40], [1, 32, 40, 40]]","[1, 96, 40, 40]",0,0,0,0,0,0,0,,614400,614400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.16.cv2.conv,conv2d,160,1,"[[1, 96, 40, 40]]","[1, 64, 40, 40]",9830400,19660800,102400,19763200,0,6208,24832,,614400,409600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,161,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.17.conv,conv2d,162,1,"[[1, 64, 40, 40]]","[1, 64, 20, 20]",14745600,29491200,25600,29516800,0,36928,147712,,409600,102400,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,163,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.18,cat,164,1,"[[1, 64, 20, 20], [1, 128, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.19.cv1.conv,conv2d,165,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,51200,19712000,0,24704,98816,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,166,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19,chunk,167,1,"[[1, 128, 20, 20]]","[[1, 64, 20, 20], [1, 64, 20, 20]]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.19.m.0.cv1.conv,conv2d,168,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,12800,1651200,0,2080,8320,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,169,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19.m.0.m.0.cv1.conv,conv2d,170,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,171,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19.m.0.m.0.cv2.conv,conv2d,172,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,173,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19.m.0.m.0,add,174,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.19.m.0.m.1.cv1.conv,conv2d,175,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,176,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19.m.0.m.1.cv2.conv,conv2d,177,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,178,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19.m.0.m.1,add,179,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.19.m.0.cv2.conv,conv2d,180,1,"[[1, 64, 20, 20]]","[1, 32, 20, 20]",819200,1638400,12800,1651200,0,2080,8320,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,181,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19.m.0,cat,182,1,"[[1, 32, 20, 20], [1, 32, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.19.m.0.cv3.conv,conv2d,183,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",1638400,3276800,25600,3302400,0,4160,16640,,102400,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,184,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.19,cat,185,1,"[[1, 64, 20, 20], [1, 64, 20, 20], [1, 64, 20, 20]]","[1, 192, 20, 20]",0,0,0,0,0,0,0,,307200,307200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.19.cv2.conv,conv2d,186,1,"[[1, 192, 20, 20]]","[1, 128, 20, 20]",9830400,19660800,51200,19712000,0,24704,98816,,307200,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,187,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.20.conv,conv2d,188,1,"[[1, 128, 20, 20]]","[1, 128, 10, 10]",14745600,29491200,12800,29504000,0,147584,590336,,204800,51200,convolution_and_bias,"[3, 3]","[2, 2]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,189,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.21,cat,190,1,"[[1, 128, 10, 10], [1, 256, 10, 10]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,,153600,153600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.cv1.conv,conv2d,191,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",9830400,19660800,25600,19686400,0,98560,394240,,153600,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,192,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.22,chunk,193,1,"[[1, 256, 10, 10]]","[[1, 128, 10, 10], [1, 128, 10, 10]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.0.cv1.conv,conv2d,194,1,"[[1, 128, 10, 10]]","[1, 64, 10, 10]",7372800,14745600,6400,14752000,0,73792,295168,,51200,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,195,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.22.m.0.0.cv2.conv,conv2d,196,1,"[[1, 64, 10, 10]]","[1, 128, 10, 10]",7372800,14745600,12800,14758400,0,73856,295424,,25600,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,197,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.22.m.0.0,add,198,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn.qkv.conv,conv2d,199,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,25600,6579200,0,33024,132096,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.22.m.0.1.attn,view,200,1,"[[1, 256, 10, 10]]","[1, 2, 128, 100]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,split_with_sizes,201,1,"[[1, 2, 128, 100]]","[[1, 2, 32, 100], [1, 2, 32, 100], [1, 2, 64, 100]]",0,0,0,0,0,0,0,,102400,102400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,mul,202,1,"[[1, 2, 32, 100]]","[1, 2, 32, 100]",0,0,6400,6400,0,0,0,,25600,25600,elementwise,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,transpose,203,1,"[[1, 2, 32, 100]]","[1, 2, 100, 32]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,matmul,204,1,"[[1, 2, 100, 32], [1, 2, 32, 100]]","[1, 2, 100, 100]",640000,1280000,0,1280000,0,0,0,,51200,80000,matrix_multiply,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,softmax,205,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,transpose,206,1,"[[1, 2, 100, 100]]","[1, 2, 100, 100]",0,0,0,0,0,0,0,,80000,80000,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,matmul,207,1,"[[1, 2, 64, 100], [1, 2, 100, 100]]","[1, 2, 64, 100]",1280000,2560000,0,2560000,0,0,0,,131200,51200,matrix_multiply,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,view,208,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn,reshape,209,1,"[[1, 2, 64, 100]]","[1, 128, 10, 10]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn.pe.conv,conv2d,210,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",115200,230400,12800,243200,0,1280,5120,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,fused_predictor,operation,model.22.m.0.1.attn,add,211,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.22.m.0.1.attn.proj.conv,conv2d,212,1,"[[1, 128, 10, 10]]","[1, 128, 10, 10]",1638400,3276800,12800,3289600,0,16512,66048,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.22.m.0.1,add,213,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.22.m.0.1.ffn.0.conv,conv2d,214,1,"[[1, 128, 10, 10]]","[1, 256, 10, 10]",3276800,6553600,25600,6579200,0,33024,132096,,51200,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,215,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.22.m.0.1.ffn.1.conv,conv2d,216,1,"[[1, 256, 10, 10]]","[1, 128, 10, 10]",3276800,6553600,12800,6566400,0,32896,131584,,102400,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.22.m.0.1,add,217,1,"[[1, 128, 10, 10], [1, 128, 10, 10]]","[1, 128, 10, 10]",0,0,12800,12800,0,0,0,,102400,51200,elementwise,,,,,
+320,fused_predictor,operation,model.22,cat,218,1,"[[1, 128, 10, 10], [1, 128, 10, 10], [1, 128, 10, 10]]","[1, 384, 10, 10]",0,0,0,0,0,0,0,,153600,153600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.22.cv2.conv,conv2d,219,1,"[[1, 384, 10, 10]]","[1, 256, 10, 10]",9830400,19660800,25600,19686400,0,98560,394240,,153600,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,220,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.0.0.conv,conv2d,221,1,"[[1, 64, 40, 40]]","[1, 16, 40, 40]",14745600,29491200,25600,29516800,0,9232,36928,,409600,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,222,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.0.1.conv,conv2d,223,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",3686400,7372800,25600,7398400,0,2320,9280,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,224,1,"[[1, 16, 40, 40]]","[1, 16, 40, 40]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.0.2,conv2d,225,1,"[[1, 16, 40, 40]]","[1, 4, 40, 40]",102400,204800,6400,211200,0,68,272,,102400,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,226,1,"[[1, 4, 40, 40]]","[1, 4, 1600]",0,0,0,0,0,0,0,,25600,25600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv2.1.0.conv,conv2d,227,1,"[[1, 128, 20, 20]]","[1, 16, 20, 20]",7372800,14745600,6400,14752000,0,18448,73792,,204800,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,228,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.1.1.conv,conv2d,229,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",921600,1843200,6400,1849600,0,2320,9280,,25600,25600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,230,1,"[[1, 16, 20, 20]]","[1, 16, 20, 20]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.1.2,conv2d,231,1,"[[1, 16, 20, 20]]","[1, 4, 20, 20]",25600,51200,1600,52800,0,68,272,,25600,6400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,232,1,"[[1, 4, 20, 20]]","[1, 4, 400]",0,0,0,0,0,0,0,,6400,6400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv2.2.0.conv,conv2d,233,1,"[[1, 256, 10, 10]]","[1, 16, 10, 10]",3686400,7372800,1600,7374400,0,36880,147520,,102400,6400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,234,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,0,0,0,0,0,,6400,6400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.2.1.conv,conv2d,235,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",230400,460800,1600,462400,0,2320,9280,,6400,6400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,236,1,"[[1, 16, 10, 10]]","[1, 16, 10, 10]",0,0,0,0,0,0,0,,6400,6400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv2.2.2,conv2d,237,1,"[[1, 16, 10, 10]]","[1, 4, 10, 10]",6400,12800,400,13200,0,68,272,,6400,1600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,238,1,"[[1, 4, 10, 10]]","[1, 4, 100]",0,0,0,0,0,0,0,,1600,1600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,cat,239,1,"[[1, 4, 1600], [1, 4, 400], [1, 4, 100]]","[1, 4, 2100]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv3.0.0.0.conv,conv2d,240,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",921600,1843200,102400,1945600,0,640,2560,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",64
+320,fused_predictor,operation,model.0.act,silu_,241,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.0.0.1.conv,conv2d,242,1,"[[1, 64, 40, 40]]","[1, 80, 40, 40]",8192000,16384000,128000,16512000,0,5200,20800,,409600,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,243,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.0.1.0.conv,conv2d,244,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",1152000,2304000,128000,2432000,0,800,3200,,512000,512000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,fused_predictor,operation,model.0.act,silu_,245,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.0.1.1.conv,conv2d,246,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",10240000,20480000,128000,20608000,0,6480,25920,,512000,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,247,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",0,0,0,0,0,0,0,,512000,512000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.0.2,conv2d,248,1,"[[1, 80, 40, 40]]","[1, 80, 40, 40]",10240000,20480000,128000,20608000,0,6480,25920,,512000,512000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,249,1,"[[1, 80, 40, 40]]","[1, 80, 1600]",0,0,0,0,0,0,0,,512000,512000,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv3.1.0.0.conv,conv2d,250,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",460800,921600,51200,972800,0,1280,5120,,204800,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",128
+320,fused_predictor,operation,model.0.act,silu_,251,1,"[[1, 128, 20, 20]]","[1, 128, 20, 20]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.1.0.1.conv,conv2d,252,1,"[[1, 128, 20, 20]]","[1, 80, 20, 20]",4096000,8192000,32000,8224000,0,10320,41280,,204800,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,253,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.1.1.0.conv,conv2d,254,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",288000,576000,32000,608000,0,800,3200,,128000,128000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,fused_predictor,operation,model.0.act,silu_,255,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.1.1.1.conv,conv2d,256,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",2560000,5120000,32000,5152000,0,6480,25920,,128000,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,257,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",0,0,0,0,0,0,0,,128000,128000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.1.2,conv2d,258,1,"[[1, 80, 20, 20]]","[1, 80, 20, 20]",2560000,5120000,32000,5152000,0,6480,25920,,128000,128000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,259,1,"[[1, 80, 20, 20]]","[1, 80, 400]",0,0,0,0,0,0,0,,128000,128000,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv3.2.0.0.conv,conv2d,260,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",230400,460800,25600,486400,0,2560,10240,,102400,102400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",256
+320,fused_predictor,operation,model.0.act,silu_,261,1,"[[1, 256, 10, 10]]","[1, 256, 10, 10]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.2.0.1.conv,conv2d,262,1,"[[1, 256, 10, 10]]","[1, 80, 10, 10]",2048000,4096000,8000,4104000,0,20560,82240,,102400,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,263,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.2.1.0.conv,conv2d,264,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",72000,144000,8000,152000,0,800,3200,,32000,32000,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",80
+320,fused_predictor,operation,model.0.act,silu_,265,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.2.1.1.conv,conv2d,266,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",640000,1280000,8000,1288000,0,6480,25920,,32000,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,267,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",0,0,0,0,0,0,0,,32000,32000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv3.2.2,conv2d,268,1,"[[1, 80, 10, 10]]","[1, 80, 10, 10]",640000,1280000,8000,1288000,0,6480,25920,,32000,32000,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,269,1,"[[1, 80, 10, 10]]","[1, 80, 100]",0,0,0,0,0,0,0,,32000,32000,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,cat,270,1,"[[1, 80, 1600], [1, 80, 400], [1, 80, 100]]","[1, 80, 2100]",0,0,0,0,0,0,0,,672000,672000,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv4.0.0.conv,conv2d,271,1,"[[1, 64, 40, 40]]","[1, 32, 40, 40]",29491200,58982400,51200,59033600,0,18464,73856,,409600,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,272,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv4.0.1.conv,conv2d,273,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",14745600,29491200,51200,29542400,0,9248,36992,,204800,204800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,274,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",0,0,0,0,0,0,0,,204800,204800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv4.0.2,conv2d,275,1,"[[1, 32, 40, 40]]","[1, 32, 40, 40]",1638400,3276800,51200,3328000,0,1056,4224,,204800,204800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,276,1,"[[1, 32, 40, 40]]","[1, 32, 1600]",0,0,0,0,0,0,0,,204800,204800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv4.1.0.conv,conv2d,277,1,"[[1, 128, 20, 20]]","[1, 32, 20, 20]",14745600,29491200,12800,29504000,0,36896,147584,,204800,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,278,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv4.1.1.conv,conv2d,279,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",3686400,7372800,12800,7385600,0,9248,36992,,51200,51200,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,280,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",0,0,0,0,0,0,0,,51200,51200,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv4.1.2,conv2d,281,1,"[[1, 32, 20, 20]]","[1, 32, 20, 20]",409600,819200,12800,832000,0,1056,4224,,51200,51200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,282,1,"[[1, 32, 20, 20]]","[1, 32, 400]",0,0,0,0,0,0,0,,51200,51200,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.cv4.2.0.conv,conv2d,283,1,"[[1, 256, 10, 10]]","[1, 32, 10, 10]",7372800,14745600,3200,14748800,0,73760,295040,,102400,12800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,284,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,0,0,0,0,0,,12800,12800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv4.2.1.conv,conv2d,285,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",921600,1843200,3200,1846400,0,9248,36992,,12800,12800,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,286,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",0,0,0,0,0,0,0,,12800,12800,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.cv4.2.2,conv2d,287,1,"[[1, 32, 10, 10]]","[1, 32, 10, 10]",102400,204800,3200,208000,0,1056,4224,,12800,12800,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23,view,288,1,"[[1, 32, 10, 10]]","[1, 32, 100]",0,0,0,0,0,0,0,,12800,12800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,cat,289,1,"[[1, 32, 1600], [1, 32, 400], [1, 32, 100]]","[1, 32, 2100]",0,0,0,0,0,0,0,,268800,268800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,unsqueeze,290,1,"[[2, 2100]]","[1, 2, 2100]",0,0,0,0,0,0,0,,16800,16800,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,chunk,291,1,"[[1, 4, 2100]]","[[1, 2, 2100], [1, 2, 2100]]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,sub,292,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,fused_predictor,operation,model.23,add,293,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,fused_predictor,operation,model.23,add,294,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,fused_predictor,operation,model.23,div,295,1,"[[1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,16800,16800,elementwise,,,,,
+320,fused_predictor,operation,model.23,sub,296,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 2, 2100]",0,0,4200,4200,0,0,0,,33600,16800,elementwise,,,,,
+320,fused_predictor,operation,model.23,cat,297,1,"[[1, 2, 2100], [1, 2, 2100]]","[1, 4, 2100]",0,0,0,0,0,0,0,,33600,33600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,mul,298,1,"[[1, 4, 2100], [1, 2100]]","[1, 4, 2100]",0,0,8400,8400,0,0,0,,42000,33600,elementwise,,,,,
+320,fused_predictor,operation,model.23,sigmoid,299,1,"[[1, 80, 2100]]","[1, 80, 2100]",0,0,0,0,0,0,0,,672000,672000,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23,cat,300,1,"[[1, 4, 2100], [1, 80, 2100]]","[1, 84, 2100]",0,0,0,0,0,0,0,,705600,705600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23,cat,301,1,"[[1, 84, 2100], [1, 32, 2100]]","[1, 116, 2100]",0,0,0,0,0,0,0,,974400,974400,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.proto.feat_refine.0.conv,conv2d,302,1,"[[1, 128, 20, 20]]","[1, 64, 20, 20]",3276800,6553600,25600,6579200,0,8256,33024,,204800,102400,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,303,1,"[[1, 64, 20, 20]]","[1, 64, 20, 20]",0,0,0,0,0,0,0,,102400,102400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.proto,upsample_nearest2d,304,1,"[[1, 64, 20, 20]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,102400,409600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.proto,add,305,1,"[[1, 64, 40, 40], [1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,102400,102400,0,0,0,,819200,409600,elementwise,,,,,
+320,fused_predictor,operation,model.23.proto.feat_refine.1.conv,conv2d,306,1,"[[1, 256, 10, 10]]","[1, 64, 10, 10]",1638400,3276800,6400,3283200,0,16448,65792,,102400,25600,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,307,1,"[[1, 64, 10, 10]]","[1, 64, 10, 10]",0,0,0,0,0,0,0,,25600,25600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.proto,upsample_nearest2d,308,1,"[[1, 64, 10, 10]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,25600,409600,shape_or_data_movement,,,,,
+320,fused_predictor,operation,model.23.proto,add,309,1,"[[1, 64, 40, 40], [1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,102400,102400,0,0,0,,819200,409600,elementwise,,,,,
+320,fused_predictor,operation,model.23.proto.feat_fuse.conv,conv2d,310,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",58982400,117964800,102400,118067200,0,36928,147712,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,311,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.proto.cv1.conv,conv2d,312,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",58982400,117964800,102400,118067200,0,36928,147712,,409600,409600,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,313,1,"[[1, 64, 40, 40]]","[1, 64, 40, 40]",0,0,0,0,0,0,0,,409600,409600,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.proto.upsample,conv_transpose2d,314,1,"[[1, 64, 40, 40]]","[1, 64, 80, 80]",26214400,52428800,409600,52838400,0,16448,65792,,409600,1638400,convolution_and_bias,"[2, 2]","[2, 2]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.23.proto.cv2.conv,conv2d,315,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",235929600,471859200,409600,472268800,0,36928,147712,,1638400,1638400,convolution_and_bias,"[3, 3]","[1, 1]","[1, 1]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,316,1,"[[1, 64, 80, 80]]","[1, 64, 80, 80]",0,0,0,0,0,0,0,,1638400,1638400,nonlinear_uncounted,,,,,
+320,fused_predictor,operation,model.23.proto.cv3.conv,conv2d,317,1,"[[1, 64, 80, 80]]","[1, 32, 80, 80]",13107200,26214400,204800,26419200,0,2080,8320,,1638400,819200,convolution_and_bias,"[1, 1]","[1, 1]","[0, 0]","[1, 1]",1
+320,fused_predictor,operation,model.0.act,silu_,318,1,"[[1, 32, 80, 80]]","[1, 32, 80, 80]",0,0,0,0,0,0,0,,819200,819200,nonlinear_uncounted,,,,,

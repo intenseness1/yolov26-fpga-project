@@ -1,0 +1,162 @@
+{
+  "sppf_cpp_320": {
+    "git_ref": "7810b73211c1a861722acd6e3365443c027336fb",
+    "compiler": "Apple Clang 21.0.0",
+    "max_pool": {
+      "reference": "max_pool_output",
+      "shape": [
+        1,
+        128,
+        10,
+        10
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0,
+      "nonfinite_elements": 0,
+      "failing_elements": 0,
+      "passed": true
+    },
+    "pool_concat": {
+      "reference": "pool_concat_output",
+      "shape": [
+        1,
+        512,
+        10,
+        10
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0,
+      "nonfinite_elements": 0,
+      "failing_elements": 0,
+      "passed": true
+    }
+  },
+  "python": {
+    "320/backbone_conv": {
+      "pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          128,
+          20,
+          20
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 0.0,
+        "mean_absolute_error": 0.0,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      },
+      "folded_pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          128,
+          20,
+          20
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 8.106231689453125e-06,
+        "mean_absolute_error": 4.999714503739483e-07,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      }
+    },
+    "320/proto_conv": {
+      "pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          64,
+          80,
+          80
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 0.0,
+        "mean_absolute_error": 0.0,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      },
+      "folded_pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          64,
+          80,
+          80
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 2.086162567138672e-06,
+        "mean_absolute_error": 8.446329678210574e-08,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      }
+    },
+    "320/sppf": {
+      "pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          256,
+          10,
+          10
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 0.0,
+        "mean_absolute_error": 0.0,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      }
+    },
+    "320/c2psa": {
+      "pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          256,
+          10,
+          10
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 0.0,
+        "mean_absolute_error": 0.0,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      }
+    },
+    "320/attention": {
+      "pytorch_replay": {
+        "reference": "output",
+        "shape": [
+          1,
+          128,
+          10,
+          10
+        ],
+        "atol": 0.0001,
+        "rtol": 0.0001,
+        "max_absolute_error": 0.0,
+        "mean_absolute_error": 0.0,
+        "nonfinite_elements": 0,
+        "failing_elements": 0,
+        "passed": true
+      }
+    }
+  }
+}
