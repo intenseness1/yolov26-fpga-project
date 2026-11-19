@@ -28,14 +28,14 @@ I also ran Shanker's C++ test, then fed his max-pool and pool-and-concatenate fu
 From the repo root, with the packages in `yolov26_fpga_project/reference/requirements.txt` installed:
 
 ```sh
-python yolov26_fpga_project/analysis/analyze_model.py --output /tmp/yolo26-analysis
-python yolov26_fpga_project/analysis/export_reference.py --output /tmp/yolo26-reference
+python analysis/analyze_model.py --output /tmp/yolo26-analysis
+python analysis/export_reference.py --output /tmp/yolo26-reference
 ```
 
 To check a kernel, pass its reference folder and the output file from C++ or HLS to `compare_outputs.py`. For example:
 
 ```sh
-python yolov26_fpga_project/analysis/compare_outputs.py \
+python analysis/compare_outputs.py \
   /tmp/yolo26-reference/320/backbone_conv /path/to/kernel_output.f32
 ```
 
