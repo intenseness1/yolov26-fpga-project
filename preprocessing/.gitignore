@@ -1,0 +1,29 @@
+# Vitis projects, exported IP and regenerated fixtures
+/build/
+/export/
+/vectors/
+/vectors_*/
+/hls-*/
+/wide_320_*/
+/tmp/
+/testbench
+/testbench_wide
+*.log
+*.input
+*.letterbox
+*.int8
+
+# Local Python environments and caches
+.venv*/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# Local build outputs and downloaded weights
+*.o
+*.exe
+*.pt
+*.pth
+*.onnx
+.DS_Store

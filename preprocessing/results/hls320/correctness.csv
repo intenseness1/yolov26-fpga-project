@@ -1,0 +1,17 @@
+top,stage,size,case,comparison,max_abs_error,mean_abs_error,mismatches,mismatch_pct,value_count,tolerance,metadata_and_format,verdict
+letterbox_resize,c_simulation,320,bus,resize_baseline_vs_ultralytics,1,0.08588867188,26385,8.588867188,307200,1,yes,PASS
+letterbox_resize,c_simulation,320,portrait_odd_pad,resize_baseline_vs_ultralytics,1,0.0875390625,26892,8.75390625,307200,1,yes,PASS
+letterbox_resize,rtl_postcheck,320,bus,resize_baseline_vs_ultralytics,1,0.08588867188,26385,8.588867188,307200,1,yes,PASS
+letterbox_resize,rtl_postcheck,320,portrait_odd_pad,resize_baseline_vs_ultralytics,1,0.0875390625,26892,8.75390625,307200,1,yes,PASS
+letterbox_resize_wide,c_simulation,320,bus,wide_vs_ultralytics,1,0.08588867188,26385,8.588867188,307200,1,yes,PASS
+letterbox_resize_wide,c_simulation,320,portrait_odd_pad,wide_vs_ultralytics,1,0.0875390625,26892,8.75390625,307200,1,yes,PASS
+letterbox_resize_wide,rtl_postcheck,320,bus,wide_vs_ultralytics,1,0.08588867188,26385,8.588867188,307200,1,yes,PASS
+letterbox_resize_wide,rtl_postcheck,320,portrait_odd_pad,wide_vs_ultralytics,1,0.0875390625,26892,8.75390625,307200,1,yes,PASS
+norm_quant_stream,c_simulation,320,quant_bus,quant_baseline_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream,c_simulation,320,quant_ties,quant_baseline_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream,rtl_postcheck,320,quant_bus,quant_baseline_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream,rtl_postcheck,320,quant_ties,quant_baseline_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream_optimized,c_simulation,320,quant_bus,quant_optimized_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream_optimized,c_simulation,320,quant_ties,quant_optimized_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream_optimized,rtl_postcheck,320,quant_bus,quant_optimized_vs_numpy,0,0,0,0,307200,0,yes,PASS
+norm_quant_stream_optimized,rtl_postcheck,320,quant_ties,quant_optimized_vs_numpy,0,0,0,0,307200,0,yes,PASS

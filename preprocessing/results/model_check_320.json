@@ -1,0 +1,36 @@
+{
+  "input_size": 320,
+  "image": "bus.jpg",
+  "checkpoint": "yolo26n-seg.pt",
+  "input_max_abs_error": 0.003921598196029663,
+  "input_mean_abs_error": 0.00033681830973364413,
+  "input_values_differing": 26385,
+  "dequantized_vs_native_float_exact": true,
+  "predictions": {
+    "reference_classes": [
+      0,
+      0,
+      0,
+      5,
+      0
+    ],
+    "actual_classes": [
+      0,
+      0,
+      0,
+      5,
+      0
+    ],
+    "same_classes_in_output_order": true,
+    "max_box_coordinate_difference_px": 0.623565673828125,
+    "max_confidence_difference": 0.0020340383052825928,
+    "mask_iou_in_output_order": [
+      0.999557614326477,
+      0.9989989995956421,
+      0.9972899556159973,
+      0.9992576241493225,
+      1.0
+    ],
+    "mask_pixels_differing_total": 27
+  }
+}
