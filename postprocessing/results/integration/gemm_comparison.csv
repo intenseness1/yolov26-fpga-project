@@ -1,0 +1,4 @@
+fixture,K,baseline_cycles,optimized_cycles,baseline_ms,optimized_ms,baseline_RTL,optimized_RTL,speedup
+bus_one,1,273208,271498,2.73208,2.71498,PASS,PASS,1.0063
+bus,5,1365474,516026,13.65474,5.16026,PASS,PASS,2.6461
+fractional_crop,6,1638542,577158,16.38542,5.77158,PASS,PASS,2.8390

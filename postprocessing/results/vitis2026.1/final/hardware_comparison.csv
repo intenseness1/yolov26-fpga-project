@@ -1,0 +1,5 @@
+top,part,clock_target_ns,estimated_clock_ns,synthesis_best_cycles,synthesis_avg_cycles,synthesis_worst_cycles,rtl_fixture,K,rtl_latency_cycles,rtl_latency_ms,rtl_interval_cycles,LUT,FF,DSP,BRAM_18K,csim,cosim,csim_max_absolute_error,rtl_max_absolute_error,rtl_mask_pixel_differences,synthesis_best_ms_at_target,synthesis_avg_ms_at_target,synthesis_worst_ms_at_target,rtl_speedup_vs_baseline
+mask_proto_gemm,xck26-sfvc784-2LV-c,10.0,7.331,1,15360062,61440122,bus_one,1,273208,2.73208,273228,7978,7545,6,4,PASS,PASS,2.861022949e-06,1.907348633e-06,0,0.00001,153.60062,614.40122,1.0000
+mask_proto_gemm_optimized,xck26-sfvc784-2LV-c,10.0,7.3,1,3095161,18365265,bus_one,1,271498,2.71498,271518,6028,5623,21,42,PASS,PASS,2.861022949e-06,1.907348633e-06,0,0.00001,30.95161,183.65265,1.0063
+mask_upsample_bin,xck26-sfvc784-2LV-c,10.0,7.3,1,30720042,122880083,bus_one,1,498021,4.98021,498047,6364,5898,12,4,PASS,PASS,0.0,0.0,0,0.00001,307.20042,1228.80083,1.0000
+mask_upsample_bin_optimized,xck26-sfvc784-2LV-c,10.0,7.3,1,6688606,51940215,bus_one,1,117025,1.17025,117051,9800,6550,27,11,PASS,PASS,0.0,0.0,0,0.00001,66.88606,519.40215,4.2557
