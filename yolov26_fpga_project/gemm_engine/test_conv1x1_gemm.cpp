@@ -1,9 +1,64 @@
 #include "gemm_engine.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <stdexcept>
 #include <vector>
+
+// These buffer capacities match the interface depths in hls_cosim.cfg.
+// Co-simulation marshals the declared depths even when a mode ignores a port.
+template <typename T>
+static std::vector<T> pad_port(const std::vector<T>& data, size_t depth) {
+    if (data.size() > depth) {
+        throw std::length_error("GEMM test vector exceeds its HLS port depth");
+    }
+    std::vector<T> padded(depth);
+    std::copy(data.begin(), data.end(), padded.begin());
+    return padded;
+}
+
+static void run_gemm_test(
+    const std::vector<word128_t>& input,
+    const std::vector<word128_t>& residual,
+    const std::vector<word128_t>& attention_rhs,
+    std::vector<word128_t>& output,
+    const std::vector<word256_t>& weights,
+    const std::vector<int32_t>& bias,
+    const std::vector<uint16_t>& requant_m,
+    const std::vector<uint8_t>& requant_shift,
+    const int8_t* silu_lut,
+    const int16_t* res_lut,
+    const Conv1x1LayerCfg& cfg
+) {
+    const auto input_port = pad_port(input, 25600);
+    const auto residual_port = pad_port(residual, 25600);
+    const auto rhs_port = pad_port(attention_rhs, 512);
+    auto output_port = pad_port(output, 25600);
+    const auto weights_port = pad_port(weights, 8192);
+    const auto bias_port = pad_port(bias, 512);
+    const auto multiplier_port = pad_port(requant_m, 512);
+    const auto shift_port = pad_port(requant_shift, 512);
+
+    int8_t silu_port[EPI_SILU_LUT_SIZE] = {};
+    int16_t res_lut_port[EPI_RES_LUT_SIZE] = {};
+    if (silu_lut != nullptr) {
+        std::copy_n(silu_lut, EPI_SILU_LUT_SIZE, silu_port);
+    }
+    if (res_lut != nullptr) {
+        std::copy_n(res_lut, EPI_RES_LUT_SIZE, res_lut_port);
+    }
+
+    conv1x1_gemm_engine(
+        input_port.data(), residual_port.data(), rhs_port.data(), output_port.data(),
+        weights_port.data(), bias_port.data(), multiplier_port.data(), shift_port.data(),
+        silu_port, res_lut_port, cfg
+    );
+
+    // Keep earlier deconvolution phases in the output across successive calls.
+    std::copy_n(output_port.data(), output.size(), output.data());
+}
 
 // ============================================================================
 // Offline Helpers: Weight Packer & Realistic LUT Generators
@@ -180,15 +235,8 @@ static bool test_conv1x1_layer(
     cfg.use_res_add       = use_res_add;
     cfg.is_unsigned_act   = false;
 
-    conv1x1_gemm_engine(
-        in_buf.data(),
-        use_res_add ? res_buf.data() : nullptr,
-        nullptr,
-        out_buf.data(),
-        ddr.data(),
-        bias_folded.data(),
-        requant_m.data(),
-        requant_shift.data(),
+    run_gemm_test(
+        in_buf, res_buf, {}, out_buf, ddr, bias_folded, requant_m, requant_shift,
         (epi_mode == EPI_SILU_INT8) ? silu_lut : nullptr,
         use_res_add ? res_lut : nullptr,
         cfg
@@ -318,9 +366,8 @@ static bool test_deconv2x2_layer(const char* name, uint16_t in_h, uint16_t in_w,
         cfg.is_unsigned_act   = false;
         cfg.deconv_phase      = phase;
 
-        conv1x1_gemm_engine(
-            in_buf.data(), nullptr, nullptr, out_buf.data(),
-            ddr.data(), bias_folded.data(), requant_m.data(), requant_shift.data(),
+        run_gemm_test(
+            in_buf, {}, {}, out_buf, ddr, bias_folded, requant_m, requant_shift,
             nullptr, nullptr, cfg
         );
     }
@@ -444,12 +491,8 @@ static bool test_attention_layer(
     cfg.use_res_add     = false;
     cfg.is_unsigned_act = is_unsigned_act;
 
-    conv1x1_gemm_engine(
-        in_buf.data(), nullptr, rhs_buf.data(), out_buf.data(),
-        nullptr,
-        (epi_mode == EPI_RAW_INT32) ? nullptr : bias_folded.data(),
-        (epi_mode == EPI_RAW_INT32) ? nullptr : requant_m.data(),
-        (epi_mode == EPI_RAW_INT32) ? nullptr : requant_shift.data(),
+    run_gemm_test(
+        in_buf, {}, rhs_buf, out_buf, {}, bias_folded, requant_m, requant_shift,
         nullptr, nullptr, cfg
     );
 
