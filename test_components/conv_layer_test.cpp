@@ -20,9 +20,9 @@ uint32_t min_of_sum(uint16_t a, uint16_t b, uint16_t c) {
     return std::min<uint32_t>(s, c);   // explicit template arg required
 }
 
-#define SHIFT 1
+// #define SHIFT 1
 
-// template<int SHIFT>   // SHIFT >= 1
+template<int SHIFT>   // SHIFT >= 1
 int8_t requant_pow2(int8_t acc) {
 // #pragma HLS INLINE
     int32_t r = (acc + ((int32_t(1)) << (SHIFT - 1))) >> SHIFT;  // round half up; >> is arithmetic on signed ap_int
@@ -31,6 +31,7 @@ int8_t requant_pow2(int8_t acc) {
     return (int8_t)r;
 }
 
+template<int SHIFT>
 int8_t requant_mult(int8_t acc, uint16_t M) {
 // #pragma HLS INLINE
     int64_t p = (int64_t)(acc) * M;
@@ -40,32 +41,34 @@ int8_t requant_mult(int8_t acc, uint16_t M) {
     return (int8_t)r;
 }
 
-void conv1(int8_t input[3][640][640], int8_t weights[16][3][3][3],
-                int8_t output[16][320][320]) {
+template<uint32_t IC_NUM, uint32_t OC_NUM, uint32_t IN_IMG_SIZE, uint32_t OUT_IMG_SIZE, uint32_t KERNEL_SIZE, uint8_t STRIDE, uint8_t FACTOR> 
+void conv3x3_block(data_int8_t input[IC_NUM][IN_IMG_SIZE][IN_IMG_SIZE], data_int8_t weights[OC_NUM][IC_NUM][KERNEL_SIZE][KERNEL_SIZE],
+                acc_int32_t output[OC_NUM][OUT_IMG_SIZE][OUT_IMG_SIZE]) {
 
-// #pragma HLS ARRAY_PARTITION factor=4 variable=input cyclic
-// #pragma HLS ARRAY_PARTITION factor=4 variable=weights cyclic
+// #pragma HLS ARRAY_PARTITION factor=FACTOR variable=input cyclic
+// #pragma HLS ARRAY_PARTITION factor=FACTOR variable=weights cyclic
 
-const uint32_t Tr = 32, Tc = 32, Tm = 4, Tn = 1, S = 2, R = 320, C = 320, M = 16, N = 3, K = 3;
+data_t Tr = FACTOR, Tc = FACTOR, Tm = FACTOR, Tn = IC_NUM, S = STRIDE, R = OUT_IMG_SIZE, C = OUT_IMG_SIZE, M = OC_NUM, N = IC_NUM, K = KERNEL_SIZE;
 
-    for(uint16_t row=0; row<R; row+=Tr) { // output rows
-        for(uint16_t col=0; col<C; col+=Tc) { // output cols
-            for(uint16_t to=0; to<M; to+=Tm) { // output channels
-                for(uint16_t ti=0; ti<N; ti+=Tn) { // input channels
-                    for(uint16_t i=0; i<K; i++) { // kernel sizing
-                        const uint16_t trr_end = std::min(R, (640 - 1 - i) / S + 1);  // S*trr + i <= 639
-                        for(uint16_t j=0; j<K; j++) {
-                            const uint16_t tcc_end = std::min(C, (640 - 1 - j) / S + 1);  // S*tcc + j <= 639
-                            for(uint16_t trr=row; trr<min_of_sum(row, Tr, trr_end); trr++) {
-                                for(uint16_t tcc=col; tcc<min_of_sum(col, Tc, tcc_end); tcc++) {
+    for(int row=0; row<R; row+=Tr) {
+        for(int col=0; col<C; col+=Tc) {
+            for(int to=0; to<M; to+=Tm) {
+                for(int ti=0; ti<N; ti+=Tn) {
+                    for(int i=0; i<K; i++) {
+                        const int trr_end = std::min<sum_t>(R, (IN_IMG_SIZE - 1 - i) / S + 1);  // S*trr + i <= IN_IMG_SIZE
+                        for(int j=0; j<K; j++) {
+                            const int tcc_end = std::min<sum_t>(C, (IN_IMG_SIZE - 1 - j) / S + 1);  // S*tcc + j <= IN_IMG_SIZE
+                            for(int trr=row; trr<min_of_sum(row, Tr, trr_end); trr++) {
+// #pragma HLS UNROLL factor=FACTOR
+                                for(int tcc=col; tcc<min_of_sum(col, Tc, tcc_end); tcc++) {
+// #pragma HLS UNROLL factor=FACTOR
 // #pragma HLS PIPELINE II=1
-                                    for(uint16_t too=to; too<min_of_sum(to, Tm, M); too++) {
-// #pragma HLS UNROLL factor=4
-                                        for(uint16_t tii=ti; tii<min_of_sum(ti, Tn, N); tii++) {
-// #pragma HLS UNROLL factor=4
+                                    for(int too=to; too<min_of_sum(to, Tm, M); too++) {
+// #pragma HLS UNROLL factor=FACTOR
+                                        for(int tii=ti; tii<min_of_sum(ti, Tn, N); tii++) {
                                             // if ((S*trr+i) < 640 && (S*tcc+j) < 640) {
                                                 output[too][trr][tcc] += 
-                                                requant_pow2(weights[too][tii][i][j] * input[tii][S*trr+i][S*tcc+j]);
+                                                requant_pow2<1>(weights[too][tii][i][j] * input[tii][S*trr+i][S*tcc+j]);
                                                 // requant_mult(weights[too][tii][i][j] * input[tii][S*trr+i][S*tcc+j], N);
                                             // }
                                         }
