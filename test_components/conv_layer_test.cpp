@@ -1,63 +1,58 @@
+#include "../yolov26_fpga_project/gemm_engine/epilogue_int8.h"
+
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <iostream>
-#include <cmath>
-#include <algorithm>
-#include <fstream>
-#include <vector>
-#include <array>
-#include <chrono>
 
-// Static storage: ~11 MB total, too large for the stack.
-static int8_t input[3][640][640];
-static int8_t weights[16][3][3][3];
-static int8_t output[16][320][320];
+// Host stand-ins for the ap_int types used in conv_layer.cpp
+typedef int8_t  data_int8_t;
+typedef int32_t acc_int32_t;   // width >= 16 + ceil(log2(N))
+typedef int16_t data_t;        // loop bounds
+typedef int32_t sum_t;         // a+b of two data_t values
 
-uint32_t min_of_sum(uint16_t a, uint16_t b, uint16_t c) {
+constexpr int IC          = 3;
+constexpr int OC          = 16;
+constexpr int IN_DIM      = 640;
+constexpr int OUT_DIM     = 320;
+constexpr int KERNEL      = 3;
+constexpr int STRIDE      = 2;
+constexpr int TILE_FACTOR = 4;
+
+// Static storage: too large for the stack.
+static data_int8_t input[IC][IN_DIM][IN_DIM];
+static data_int8_t weights[OC][IC][KERNEL][KERNEL];
+static int8_t      output[OC][OUT_DIM][OUT_DIM];
+
+// ============================================================================
+// Design Under Test: Conv3x3 -> Bias -> Requant -> SiLU (INT8)
+// ============================================================================
+
+sum_t min_of_sum(data_t a, data_t b, data_t c) {
 // #pragma HLS INLINE
-    uint32_t s = a + b;
-    return std::min<uint32_t>(s, c);   // explicit template arg required
+    sum_t s = a + b;
+    return std::min<sum_t>(s, c);   // explicit template arg required
 }
 
-// #define SHIFT 1
-
-template<int SHIFT>   // SHIFT >= 1
-int8_t requant_pow2(int8_t acc) {
-// #pragma HLS INLINE
-    int32_t r = (acc + ((int32_t(1)) << (SHIFT - 1))) >> SHIFT;  // round half up; >> is arithmetic on signed ap_int
-    if (r > 127)       r = 127;
-    else if (r < -128) r = -128;
-    return (int8_t)r;
-}
-
-template<int SHIFT>
-int8_t requant_mult(int8_t acc, uint16_t M) {
-// #pragma HLS INLINE
-    int64_t p = (int64_t)(acc) * M;
-    int64_t r = (p + ((int64_t(1)) << (SHIFT - 1))) >> SHIFT;
-    if (r > 127)       r = 127;
-    else if (r < -128) r = -128;
-    return (int8_t)r;
-}
-
-template<uint32_t IC_NUM, uint32_t OC_NUM, uint32_t IN_IMG_SIZE, uint32_t OUT_IMG_SIZE, uint32_t KERNEL_SIZE, uint8_t STRIDE, uint8_t FACTOR> 
+// Convolution only: accumulates raw int8 x int8 products into `output` (+=).
+template<uint32_t IC_NUM, uint32_t OC_NUM, uint32_t IN_IMG_SIZE, uint32_t OUT_IMG_SIZE, uint32_t KERNEL_SIZE, uint8_t STRIDE_NUM, uint8_t FACTOR>
 void conv3x3_block(data_int8_t input[IC_NUM][IN_IMG_SIZE][IN_IMG_SIZE], data_int8_t weights[OC_NUM][IC_NUM][KERNEL_SIZE][KERNEL_SIZE],
-                acc_int32_t output[OC_NUM][OUT_IMG_SIZE][OUT_IMG_SIZE]) {
+                   acc_int32_t output[OC_NUM][OUT_IMG_SIZE][OUT_IMG_SIZE]) {
 
 // #pragma HLS ARRAY_PARTITION factor=FACTOR variable=input cyclic
 // #pragma HLS ARRAY_PARTITION factor=FACTOR variable=weights cyclic
 
-data_t Tr = FACTOR, Tc = FACTOR, Tm = FACTOR, Tn = IC_NUM, S = STRIDE, R = OUT_IMG_SIZE, C = OUT_IMG_SIZE, M = OC_NUM, N = IC_NUM, K = KERNEL_SIZE;
+    data_t Tr = FACTOR, Tc = FACTOR, Tm = FACTOR, Tn = IC_NUM, S = STRIDE_NUM, R = OUT_IMG_SIZE, C = OUT_IMG_SIZE, M = OC_NUM, N = IC_NUM, K = KERNEL_SIZE;
 
     for(int row=0; row<R; row+=Tr) {
         for(int col=0; col<C; col+=Tc) {
             for(int to=0; to<M; to+=Tm) {
                 for(int ti=0; ti<N; ti+=Tn) {
                     for(int i=0; i<K; i++) {
-                        const int trr_end = std::min<sum_t>(R, (IN_IMG_SIZE - 1 - i) / S + 1);  // S*trr + i <= IN_IMG_SIZE
+                        const int trr_end = std::min<sum_t>(R, (IN_IMG_SIZE - 1 - i) / S + 1);  // S*trr + i < IN_IMG_SIZE
                         for(int j=0; j<K; j++) {
-                            const int tcc_end = std::min<sum_t>(C, (IN_IMG_SIZE - 1 - j) / S + 1);  // S*tcc + j <= IN_IMG_SIZE
+                            const int tcc_end = std::min<sum_t>(C, (IN_IMG_SIZE - 1 - j) / S + 1);  // S*tcc + j < IN_IMG_SIZE
                             for(int trr=row; trr<min_of_sum(row, Tr, trr_end); trr++) {
 // #pragma HLS UNROLL factor=FACTOR
                                 for(int tcc=col; tcc<min_of_sum(col, Tc, tcc_end); tcc++) {
@@ -66,11 +61,9 @@ data_t Tr = FACTOR, Tc = FACTOR, Tm = FACTOR, Tn = IC_NUM, S = STRIDE, R = OUT_I
                                     for(int too=to; too<min_of_sum(to, Tm, M); too++) {
 // #pragma HLS UNROLL factor=FACTOR
                                         for(int tii=ti; tii<min_of_sum(ti, Tn, N); tii++) {
-                                            // if ((S*trr+i) < 640 && (S*tcc+j) < 640) {
-                                                output[too][trr][tcc] += 
-                                                requant_pow2<1>(weights[too][tii][i][j] * input[tii][S*trr+i][S*tcc+j]);
-                                                // requant_mult(weights[too][tii][i][j] * input[tii][S*trr+i][S*tcc+j], N);
-                                            // }
+// #pragma HLS UNROLL
+                                            output[too][trr][tcc] +=
+                                                static_cast<data_t>(weights[too][tii][i][j] * input[tii][S*trr+i][S*tcc+j]);
                                         }
                                     }
                                 }
@@ -83,107 +76,141 @@ data_t Tr = FACTOR, Tc = FACTOR, Tm = FACTOR, Tn = IC_NUM, S = STRIDE, R = OUT_I
     }
 }
 
-// conv1 semantics under test (no padding, no bias, no activation, no kernel flip, accumulates with +=):
-//   output[too][trr][tcc] += weights[too][tii][i][j] * input[tii][S*trr + i][S*tcc + j]
-// S = 2 (stride), K = 3 (kernel), too in [0,16), tii in [0,3), i,j in [0,K).
-// trr, tcc are OUTPUT row/col indices. Valid range: S*trr + K - 1 <= 639  ->  trr in [0, 318].
+// Full conv3x3 block: int8 activations in, int8 activations out.
+static void conv3x3_silu(
+    data_int8_t    input[IC][IN_DIM][IN_DIM],
+    data_int8_t    weights[OC][IC][KERNEL][KERNEL],
+    const int32_t  bias_folded[OC],
+    const uint16_t requant_m[OC],
+    const uint8_t  requant_shift[OC],
+    const int8_t   silu_lut[EPI_SILU_LUT_SIZE],
+    int8_t         output[OC][OUT_DIM][OUT_DIM]
+) {
+    static acc_int32_t acc[OC][OUT_DIM][OUT_DIM];
+    std::memset(acc, 0, sizeof(acc));  // conv3x3_block accumulates with +=
 
-constexpr int S = 2;
-constexpr int K = 3;
-constexpr int IN_DIM = 640;
-constexpr int CHECK_DIM = (IN_DIM - K) / S + 2;  // 320. Output index 319 would read input row/col 640 (out of bounds).
+    conv3x3_block<IC, OC, IN_DIM, OUT_DIM, KERNEL, STRIDE, TILE_FACTOR>(input, weights, acc);
 
-// Accuracy criteria for int8 results.
-constexpr int    ABS_TOL = 8;            // an element "matches" if |got - expected| <= ABS_TOL
-constexpr double MIN_MATCH_PCT = 90.0;   // an example passes if matching elements >= this percent
-
-static int sat8(int v) { return v > 127 ? 127 : (v < -128 ? -128 : v); }
-
-// Number of in-bounds taps along one dimension for output index r.
-static int taps(int r) {
-    int n = 0;
-    for (int i = 0; i < K; i++)
-        if (S * r + i < IN_DIM) n++;
-    return n;
+    for (int oc = 0; oc < OC; ++oc) {
+        for (int y = 0; y < OUT_DIM; ++y) {
+            for (int x = 0; x < OUT_DIM; ++x) {
+// #pragma HLS PIPELINE II=1
+                const int32_t biased  = epilogue_add_bias_lane(acc[oc][y][x], bias_folded[oc]);
+                const int32_t shifted = epilogue_requant_lane(biased, requant_m[oc], requant_shift[oc]);
+                output[oc][y][x] = epilogue_silu_i8_lane(shifted, silu_lut);
+            }
+        }
+    }
 }
 
-// Position-dependent int8 pattern in [-127, 127].
-static int8_t in_val(int c, int y, int x) {
-    return (int8_t)(((y * 7 + x * 13 + c * 29) % 255) - 127);
+// ============================================================================
+// Offline Helper: Realistic SiLU LUT Generator
+// ============================================================================
+
+static void build_silu_lut(int8_t lut[EPI_SILU_LUT_SIZE], int8_t out_zp) {
+    // Representative quantized SiLU table mapping signed 10-bit [-512..511] -> int8
+    for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
+        const double x = static_cast<double>(i - 512) / 64.0;
+        const double y = x / (1.0 + std::exp(-x));
+        int32_t q = static_cast<int32_t>(std::llround(y * 16.0)) + static_cast<int32_t>(out_zp);
+        if (q > 127) q = 127;
+        if (q < -128) q = -128;
+        lut[i] = static_cast<int8_t>(q);
+    }
 }
 
-template <typename F>
-static int check(const char* name, F expected) {
-    long total = 0, match = 0;
-    int max_err = 0, shown = 0;
-    for (int f = 0; f < 16; f++)
-        for (int y = 0; y < CHECK_DIM; y++)
-            for (int x = 0; x < CHECK_DIM; x++) {
-                int e = sat8(expected(f, y, x));
-                int g = output[f][y][x];
-                int err = std::abs(g - e);
-                if (err > max_err) max_err = err;
-                total++;
-                if (err <= ABS_TOL) {
-                    match++;
-                } else if (shown < 5) {
-                    printf("  %s mismatch at [%d][%d][%d]: got %d, expected %d\n", name, f, y, x, g, e);
-                    shown++;
+// ============================================================================
+// Independent Software Reference for Epilogue Math
+// ============================================================================
+
+static int32_t ref_requant(int32_t acc, int32_t bias, uint16_t m_q16, uint8_t shift) {
+    const int64_t s = shift & 0x1Fu;
+    const int64_t scaled = static_cast<int64_t>(acc + bias) * static_cast<int64_t>(m_q16);
+    const int64_t round_bias = (s > 0) ? (1LL << (s - 1)) : 0LL;
+    return static_cast<int32_t>((scaled + round_bias) >> s);
+}
+
+// ============================================================================
+// Test: Conv3x3 + SiLU INT8 (3->16, 640x640 -> 320x320, stride 2)
+// ============================================================================
+
+static bool test_conv3x3_layer(const char* name, int8_t out_zp) {
+    // Input pattern is indexed in pixel-then-channel order, as in the GEMM test.
+    for (int y = 0; y < IN_DIM; ++y) {
+        for (int x = 0; x < IN_DIM; ++x) {
+            for (int c = 0; c < IC; ++c) {
+                const size_t i = (static_cast<size_t>(y) * IN_DIM + x) * IC + c;
+                input[c][y][x] = static_cast<int8_t>(((i * 29 + 7) % 255) - 127);
+            }
+        }
+    }
+    for (int oc = 0; oc < OC; ++oc) {
+        for (int c = 0; c < IC; ++c) {
+            for (int ky = 0; ky < KERNEL; ++ky) {
+                for (int kx = 0; kx < KERNEL; ++kx) {
+                    const size_t i = ((static_cast<size_t>(oc) * IC + c) * KERNEL + ky) * KERNEL + kx;
+                    weights[oc][c][ky][kx] = static_cast<int8_t>(((i * 43 + 11) % 255) - 127);
                 }
             }
-    double pct = 100.0 * (double)match / (double)total;
-    bool ok = pct >= MIN_MATCH_PCT;
-    printf("%s: %s (match %.3f%% [%ld/%ld], threshold %.1f%%, abs tol %d, max abs err %d)\n",
-           name, ok ? "PASS" : "FAIL", pct, match, total, MIN_MATCH_PCT, ABS_TOL, max_err);
-    return ok ? 0 : 1;
+        }
+    }
+
+    int32_t  bias_folded[OC];
+    uint16_t requant_m[OC];
+    uint8_t  requant_shift[OC];
+    for (int c = 0; c < OC; ++c) {
+        bias_folded[c]   = static_cast<int32_t>(((c * 131 + 17) % 2001) - 1000);
+        requant_m[c]     = static_cast<uint16_t>(18000 + (c * 197) % 30000);
+        requant_shift[c] = 22;
+    }
+
+    int8_t silu_lut[EPI_SILU_LUT_SIZE];
+    build_silu_lut(silu_lut, out_zp);
+
+    conv3x3_silu(input, weights, bias_folded, requant_m, requant_shift, silu_lut, output);
+
+    // Bit-exact comparison
+    for (int oc = 0; oc < OC; ++oc) {
+        for (int y = 0; y < OUT_DIM; ++y) {
+            for (int x = 0; x < OUT_DIM; ++x) {
+                int32_t acc = 0;
+                for (int c = 0; c < IC; ++c) {
+                    for (int ky = 0; ky < KERNEL; ++ky) {
+                        for (int kx = 0; kx < KERNEL; ++kx) {
+                            const int iy = STRIDE * y + ky;
+                            const int ix = STRIDE * x + kx;
+                            // Taps past the bottom/right edge contribute nothing.
+                            if (iy < IN_DIM && ix < IN_DIM) {
+                                acc += static_cast<int32_t>(input[c][iy][ix])
+                                     * static_cast<int32_t>(weights[oc][c][ky][kx]);
+                            }
+                        }
+                    }
+                }
+
+                int32_t idx = ref_requant(acc, bias_folded[oc], requant_m[oc], requant_shift[oc]) + 512;
+                if (idx < 0) idx = 0;
+                if (idx > 1023) idx = 1023;
+                const int8_t ref = silu_lut[idx];
+                const int8_t got = output[oc][y][x];
+                if (got != ref) {
+                    std::cerr << "[FAIL] " << name << " oc=" << oc << " y=" << y << " x=" << x
+                              << " expected=" << (int)ref << " got=" << (int)got << "\n";
+                    return false;
+                }
+            }
+        }
+    }
+
+    std::cout << "[PASS] " << name << " (" << IC << "->" << OC
+              << ", " << IN_DIM << "x" << IN_DIM << " -> " << OUT_DIM << "x" << OUT_DIM << ")\n";
+    return true;
 }
 
 int main() {
-    int fails = 0;
-
-    // Example 1: all-ones input and weights.
-    // output = 3 channels * taps(r) * taps(c): 27 normally, 18 on row/col 319, 12 at [319][319].
-    for (int c = 0; c < 3; c++)
-        for (int y = 0; y < IN_DIM; y++)
-            for (int x = 0; x < IN_DIM; x++) input[c][y][x] = 1;
-    for (int f = 0; f < 16; f++)
-        for (int c = 0; c < 3; c++)
-            for (int i = 0; i < K; i++)
-                for (int j = 0; j < K; j++) weights[f][c][i][j] = 1;
-    memset(output, 0, sizeof(output));  // required: conv1 accumulates with +=
-    conv1(input, weights, output);
-    fails += check("example1", [](int, int r, int c) { return 3 * taps(r) * taps(c); });
-
-    // Example 2: input[c] = c+1 (constant per channel), weights[f] = (f % 3) - 1 in {-1, 0, 1}.
-    // output = w_f * (1+2+3) * taps(r) * taps(c) = 6*w_f*taps(r)*taps(c); max magnitude 54, fits int8.
-    for (int c = 0; c < 3; c++)
-        for (int y = 0; y < IN_DIM; y++)
-            for (int x = 0; x < IN_DIM; x++) input[c][y][x] = (int8_t)(c + 1);
-    for (int f = 0; f < 16; f++)
-        for (int c = 0; c < 3; c++)
-            for (int i = 0; i < K; i++)
-                for (int j = 0; j < K; j++) weights[f][c][i][j] = (int8_t)((f % 3) - 1);
-    memset(output, 0, sizeof(output));
-    conv1(input, weights, output);
-    fails += check("example2", [](int f, int r, int c) { return 6 * ((f % 3) - 1) * taps(r) * taps(c); });
-
-    // Example 3: position-dependent int8 input, single nonzero tap weights[f][f][1][2] = 1 for f < 3.
-    // Verifies stride, channel indexing, i (row) vs j (col) orientation, and edge handling:
-    // output[f][r][c] = input[f][S*r+1][S*c+2] if in bounds, else 0 (col 640 at c = 319 is out of bounds).
-    for (int c = 0; c < 3; c++)
-        for (int y = 0; y < IN_DIM; y++)
-            for (int x = 0; x < IN_DIM; x++) input[c][y][x] = in_val(c, y, x);
-    memset(weights, 0, sizeof(weights));
-    for (int f = 0; f < 3; f++) weights[f][f][1][2] = 1;
-    memset(output, 0, sizeof(output));
-    conv1(input, weights, output);
-    fails += check("example3", [](int f, int r, int c) -> int {
-        if (f >= 3) return 0;
-        int iy = S * r + 1, ix = S * c + 2;
-        if (iy >= IN_DIM || ix >= IN_DIM) return 0;
-        return in_val(f, iy, ix);
-    });
-
-    printf("%s\n", fails ? "OVERALL: FAIL" : "OVERALL: PASS");
-    return fails ? 1 : 0;
+    if (test_conv3x3_layer("L0.Conv (SiLU INT8)", -4)) {
+        std::cout << "\nALL CONV3X3 BLOCK TESTS PASSED (0-LSB mismatch)!\n";
+        return 0;
+    }
+    return 1;
 }
