@@ -1,0 +1,270 @@
+
+
+================================================================
+== Synthesis Summary Report of 'letterbox_resize'
+================================================================
++ General Information:
+    * Date:           Thu Nov 19 19:45:28 2026
+    * Version:        2023.1 (Build 3854077 on May  4 2023)
+    * Project:        letterbox_resize
+    * Solution:       solution (Vivado IP Flow Target)
+    * Product family: zynquplus
+    * Target device:  xck26-sfvc784-2LV-c
+
+
++ Performance & Resource Estimates:
+
+    PS: '+' for module; 'o' for loop; '*' for dataflow
+    +--------------------------------------------------------------+------+------+---------+-----------+----------+---------+--------+----------+---------+---------+-------------+-------------+-----+
+    |                            Modules                           | Issue|      | Latency |  Latency  | Iteration|         |  Trip  |          |         |         |             |             |     |
+    |                            & Loops                           | Type | Slack| (cycles)|    (ns)   |  Latency | Interval|  Count | Pipelined|  BRAM   |   DSP   |      FF     |     LUT     | URAM|
+    +--------------------------------------------------------------+------+------+---------+-----------+----------+---------+--------+----------+---------+---------+-------------+-------------+-----+
+    |+ letterbox_resize                                            |     -|  0.00|   409759|  4.098e+06|         -|   409760|       -|        no|  12 (4%)|  61 (4%)|  25095 (10%)|  22572 (19%)|    -|
+    | + p_anonymous_namespace_set_geometry                         |     -|  0.21|       44|    440.000|         -|       44|       -|        no|        -|  28 (2%)|   2336 (~0%)|    5573 (4%)|    -|
+    | + letterbox_resize_Pipeline_VITIS_LOOP_75_1                  |     -|  0.00|       13|    130.000|         -|       13|       -|        no|        -|        -|     42 (~0%)|     73 (~0%)|    -|
+    |  o VITIS_LOOP_75_1                                           |     -|  7.30|       11|    110.000|         3|        1|      10|       yes|        -|        -|            -|            -|    -|
+    | + letterbox_resize_Pipeline_VITIS_LOOP_88_1_VITIS_LOOP_89_2  |     -|  0.00|   409688|  4.097e+06|         -|   409688|       -|        no|        -|  27 (2%)|   19093 (8%)|  13743 (11%)|    -|
+    |  o VITIS_LOOP_88_1_VITIS_LOOP_89_2                           |    II|  7.30|   409686|  4.097e+06|        88|        4|  102400|       yes|        -|        -|            -|            -|    -|
+    +--------------------------------------------------------------+------+------+---------+-----------+----------+---------+--------+----------+---------+---------+-------------+-------------+-----+
+
+
+================================================================
+== HW Interfaces
+================================================================
+* M_AXI
++--------------------+------------+---------------+---------+--------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| Interface          | Data Width | Address Width | Latency | Offset | Register | Max Widen | Max Read     | Max Write    | Num Read    | Num Write   | Resource Estimate |
+|                    | (SW->HW)   |               |         |        |          | Bitwidth  | Burst Length | Burst Length | Outstanding | Outstanding |                   |
++--------------------+------------+---------------+---------+--------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+| m_axi_mem_input    | 32 -> 32   | 64            | 0       | slave  | 0        | 0         | 16           | 16           | 16          | 16          | BRAM=4            |
+| m_axi_mem_metadata | 32 -> 32   | 64            | 0       | slave  | 0        | 0         | 16           | 16           | 16          | 16          | BRAM=4            |
+| m_axi_mem_output   | 32 -> 32   | 64            | 0       | slave  | 0        | 0         | 16           | 16           | 16          | 16          | BRAM=4            |
++--------------------+------------+---------------+---------+--------+----------+-----------+--------------+--------------+-------------+-------------+-------------------+
+
+* S_AXILITE Interfaces
++---------------+------------+---------------+--------+----------+
+| Interface     | Data Width | Address Width | Offset | Register |
++---------------+------------+---------------+--------+----------+
+| s_axi_control | 32         | 7             | 24     | 0        |
++---------------+------------+---------------+--------+----------+
+
+* S_AXILITE Registers
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| Interface     | Register   | Offset | Width | Access | Description                      | Bit Fields                                                           |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+| s_axi_control | CTRL       | 0x00   | 32    | RW     | Control signals                  | 0=AP_START 1=AP_DONE 2=AP_IDLE 3=AP_READY 7=AUTO_RESTART 9=INTERRUPT |
+| s_axi_control | GIER       | 0x04   | 32    | RW     | Global Interrupt Enable Register | 0=Enable                                                             |
+| s_axi_control | IP_IER     | 0x08   | 32    | RW     | IP Interrupt Enable Register     | 0=CHAN0_INT_EN 1=CHAN1_INT_EN                                        |
+| s_axi_control | IP_ISR     | 0x0c   | 32    | RW     | IP Interrupt Status Register     | 0=CHAN0_INT_ST 1=CHAN1_INT_ST                                        |
+| s_axi_control | ap_return  | 0x10   | 32    | R      | Data signal of ap_return         |                                                                      |
+| s_axi_control | input_r_1  | 0x18   | 32    | W      | Data signal of input_r           |                                                                      |
+| s_axi_control | input_r_2  | 0x1c   | 32    | W      | Data signal of input_r           |                                                                      |
+| s_axi_control | width      | 0x24   | 32    | W      | Data signal of width             |                                                                      |
+| s_axi_control | height     | 0x2c   | 32    | W      | Data signal of height            |                                                                      |
+| s_axi_control | output_r_1 | 0x34   | 32    | W      | Data signal of output_r          |                                                                      |
+| s_axi_control | output_r_2 | 0x38   | 32    | W      | Data signal of output_r          |                                                                      |
+| s_axi_control | metadata_1 | 0x40   | 32    | W      | Data signal of metadata          |                                                                      |
+| s_axi_control | metadata_2 | 0x44   | 32    | W      | Data signal of metadata          |                                                                      |
++---------------+------------+--------+-------+--------+----------------------------------+----------------------------------------------------------------------+
+
+* TOP LEVEL CONTROL
++-----------+------------+-----------+
+| Interface | Type       | Ports     |
++-----------+------------+-----------+
+| ap_clk    | clock      | ap_clk    |
+| ap_rst_n  | reset      | ap_rst_n  |
+| interrupt | interrupt  | interrupt |
+| ap_ctrl   | ap_ctrl_hs |           |
++-----------+------------+-----------+
+
+
+================================================================
+== SW I/O Information
+================================================================
+* Top Function Arguments
++----------+-----------+----------------------+
+| Argument | Direction | Datatype             |
++----------+-----------+----------------------+
+| input    | in        | unsigned int const * |
+| width    | in        | int                  |
+| height   | in        | int                  |
+| output   | out       | unsigned int*        |
+| metadata | out       | int*                 |
+| return   | out       | int                  |
++----------+-----------+----------------------+
+
+* SW-to-HW Mapping
++----------+--------------------+-----------+----------+--------------------------------------+
+| Argument | HW Interface       | HW Type   | HW Usage | HW Info                              |
++----------+--------------------+-----------+----------+--------------------------------------+
+| input    | m_axi_mem_input    | interface |          |                                      |
+| input    | s_axi_control      | interface | offset   |                                      |
+| width    | s_axi_control      | register  |          | name=width offset=0x24 range=32      |
+| height   | s_axi_control      | register  |          | name=height offset=0x2c range=32     |
+| output   | m_axi_mem_output   | interface |          |                                      |
+| output   | s_axi_control      | interface | offset   |                                      |
+| metadata | m_axi_mem_metadata | interface |          |                                      |
+| metadata | s_axi_control      | register  | offset   | name=metadata_1 offset=0x40 range=32 |
+| metadata | s_axi_control      | register  | offset   | name=metadata_2 offset=0x44 range=32 |
+| return   | s_axi_control      | register  |          | name=ap_return offset=0x10 range=32  |
++----------+--------------------+-----------+----------+--------------------------------------+
+
+
+================================================================
+== M_AXI Burst Information
+================================================================
+ Note: All burst requests might be further partitioned into multiple requests during RTL generation based on max_read_burst_length or max_write_burst_length settings.
+
+* Inferred Burst Summary
++--------------------+-----------+--------+-------+-----------------+--------------------------------------------------------------------------------------------------------------+
+| HW Interface       | Direction | Length | Width | Loop            | Loop Location                                                                                                |
++--------------------+-----------+--------+-------+-----------------+--------------------------------------------------------------------------------------------------------------+
+| m_axi_mem_metadata | write     | 10     | 32    | VITIS_LOOP_75_1 | preprocessing/letterbox_resize.cpp:75:22                                                                     |
+| m_axi_mem_output   | write     | 102400 | 32    | VITIS_LOOP_88_1 | preprocessing/letterbox_resize.cpp:88:22                                                                     |
++--------------------+-----------+--------+-------+-----------------+--------------------------------------------------------------------------------------------------------------+
+
+* All M_AXI Variable Accesses
++--------------------+----------+---------------------------------------------------------------------------------------------------------------+-----------+--------------+--------+-----------------+--------------------------------------------------------------------------------------------------------------+------------+-------------------------------------------------------------------------------------------------------+
+| HW Interface       | Variable | Access Location                                                                                               | Direction | Burst Status | Length | Loop            | Loop Location                                                                                                | Resolution | Problem                                                                                               |
++--------------------+----------+---------------------------------------------------------------------------------------------------------------+-----------+--------------+--------+-----------------+--------------------------------------------------------------------------------------------------------------+------------+-------------------------------------------------------------------------------------------------------+
+| m_axi_mem_input    | input    | preprocessing/letterbox_resize.cpp:98:54                                                                      | read      | Fail         |        | VITIS_LOOP_89_2 | preprocessing/letterbox_resize.cpp:89:26                                                                     | 214-232    | Access tr is in the conditional branch                                                                |
+| m_axi_mem_input    | input    | preprocessing/letterbox_resize.cpp:98:31                                                                      | read      | Fail         |        | VITIS_LOOP_89_2 | preprocessing/letterbox_resize.cpp:89:26                                                                     | 214-232    | Access tl is in the conditional branch                                                                |
+| m_axi_mem_input    | input    | preprocessing/letterbox_resize.cpp:99:57                                                                      | read      | Fail         |        | VITIS_LOOP_89_2 | preprocessing/letterbox_resize.cpp:89:26                                                                     | 214-232    | Access br is in the conditional branch                                                                |
+| m_axi_mem_input    | input    | preprocessing/letterbox_resize.cpp:99:31                                                                      | read      | Fail         |        | VITIS_LOOP_89_2 | preprocessing/letterbox_resize.cpp:89:26                                                                     | 214-232    | Access bl is in the conditional branch                                                                |
+| m_axi_mem_metadata | metadata | preprocessing/letterbox_resize.cpp:76:25                                                                      | write     | Widen Fail   |        | VITIS_LOOP_75_1 | preprocessing/letterbox_resize.cpp:75:22                                                                     | 214-353    | Could not widen since type i32 size is greater than or equal to the max_widen_bitwidth threshold of 0 |
+| m_axi_mem_metadata | metadata | preprocessing/letterbox_resize.cpp:76:25                                                                      | write     | Inferred     | 10     | VITIS_LOOP_75_1 | preprocessing/letterbox_resize.cpp:75:22                                                                     |            |                                                                                                       |
+| m_axi_mem_output   | output   | preprocessing/letterbox_resize.cpp:102:40                                                                     | write     | Widen Fail   |        | VITIS_LOOP_89_2 | preprocessing/letterbox_resize.cpp:89:26                                                                     | 214-353    | Could not widen since type i32 size is greater than or equal to the max_widen_bitwidth threshold of 0 |
+| m_axi_mem_output   | output   | preprocessing/letterbox_resize.cpp:102:40                                                                     | write     | Inferred     | 102400 | VITIS_LOOP_88_1 | preprocessing/letterbox_resize.cpp:88:22                                                                     |            |                                                                                                       |
++--------------------+----------+---------------------------------------------------------------------------------------------------------------+-----------+--------------+--------+-----------------+--------------------------------------------------------------------------------------------------------------+------------+-------------------------------------------------------------------------------------------------------+
+
+    * Resolution URL: www.xilinx.com/cgi-bin/docs/rdoc?v=2023.1;t=hls+guidance;d=XXX-YYY.html (replace XXX-YYY with column value)
+
+================================================================
+== Bind Op Report
+================================================================
++--------------------------------------------------------------+-----+--------+-------------+------+---------+---------+
+| Name                                                         | DSP | Pragma | Variable    | Op   | Impl    | Latency |
++--------------------------------------------------------------+-----+--------+-------------+------+---------+---------+
+| + letterbox_resize                                           | 61  |        |             |      |         |         |
+|   sub3_i_fu_319_p2                                           | -   |        | sub3_i      | add  | fabric  | 0       |
+|   mul_32s_32s_32_1_1_U66                                     | 3   |        | mul4_i2     | mul  | auto    | 0       |
+|   sub3_i18_fu_333_p2                                         | -   |        | sub3_i18    | add  | fabric  | 0       |
+|   mul_32s_32s_32_1_1_U67                                     | 3   |        | mul4_i191   | mul  | auto    | 0       |
+|  + p_anonymous_namespace_set_geometry                        | 28  |        |             |      |         |         |
+|    add_ln21_fu_272_p2                                        | -   |        | add_ln21    | add  | fabric  | 0       |
+|    add_ln21_1_fu_284_p2                                      | -   |        | add_ln21_1  | add  | fabric  | 0       |
+|    ddiv_64ns_64ns_64_22_no_dsp_1_U5                          | -   |        | ratio       | ddiv | fabric  | 21      |
+|    dmul_64ns_64ns_64_5_max_dsp_1_U3                          | 11  |        | dc          | dmul | maxdsp  | 4       |
+|    add_ln515_fu_360_p2                                       | -   |        | add_ln515   | add  | fabric  | 0       |
+|    sub_ln18_fu_374_p2                                        | -   |        | sub_ln18    | sub  | fabric  | 0       |
+|    result_2_fu_567_p2                                        | -   |        | result_2    | sub  | fabric  | 0       |
+|    dsub_64ns_64ns_64_5_full_dsp_1_U1                         | 3   |        | fraction    | dsub | fulldsp | 4       |
+|    new_width_fu_702_p2                                       | -   |        | new_width   | add  | fabric  | 0       |
+|    add_ln26_fu_707_p2                                        | -   |        | add_ln26    | add  | fabric  | 0       |
+|    dmul_64ns_64ns_64_5_max_dsp_1_U4                          | 11  |        | dc_1        | dmul | maxdsp  | 4       |
+|    add_ln515_1_fu_485_p2                                     | -   |        | add_ln515_1 | add  | fabric  | 0       |
+|    sub_ln18_1_fu_499_p2                                      | -   |        | sub_ln18_1  | sub  | fabric  | 0       |
+|    result_6_fu_583_p2                                        | -   |        | result_6    | sub  | fabric  | 0       |
+|    dsub_64ns_64ns_64_5_full_dsp_1_U2                         | 3   |        | fraction_2  | dsub | fulldsp | 4       |
+|    new_height_fu_745_p2                                      | -   |        | new_height  | add  | fabric  | 0       |
+|    add_ln27_fu_750_p2                                        | -   |        | add_ln27    | add  | fabric  | 0       |
+|    horizontal_fu_793_p2                                      | -   |        | horizontal  | sub  | fabric  | 0       |
+|    vertical_fu_798_p2                                        | -   |        | vertical    | sub  | fabric  | 0       |
+|    sub_ln37_fu_811_p2                                        | -   |        | sub_ln37    | sub  | fabric  | 0       |
+|    sub_ln37_1_fu_831_p2                                      | -   |        | sub_ln37_1  | sub  | fabric  | 0       |
+|    sub_ln38_fu_868_p2                                        | -   |        | sub_ln38    | sub  | fabric  | 0       |
+|    sub_ln38_1_fu_888_p2                                      | -   |        | sub_ln38_1  | sub  | fabric  | 0       |
+|    sub_ln39_fu_917_p2                                        | -   |        | sub_ln39    | sub  | fabric  | 0       |
+|    sub_ln40_fu_923_p2                                        | -   |        | sub_ln40    | sub  | fabric  | 0       |
+|  + letterbox_resize_Pipeline_VITIS_LOOP_75_1                 | 0   |        |             |      |         |         |
+|    add_ln75_fu_103_p2                                        | -   |        | add_ln75    | add  | fabric  | 0       |
+|  + letterbox_resize_Pipeline_VITIS_LOOP_88_1_VITIS_LOOP_89_2 | 27  |        |             |      |         |         |
+|    empty_fu_586_p2                                           | -   |        | empty       | sub  | fabric  | 0       |
+|    mul_34s_32s_64_1_1_U30                                    | 4   |        | empty_28    | mul  | auto    | 0       |
+|    empty_29_fu_629_p2                                        | -   |        | empty_29    | sub  | fabric  | 0       |
+|    add_ln88_fu_651_p2                                        | -   |        | add_ln88    | add  | fabric  | 0       |
+|    add_ln88_1_fu_674_p2                                      | -   |        | add_ln88_1  | add  | fabric  | 0       |
+|    p_mid1_fu_684_p2                                          | -   |        | p_mid1      | sub  | fabric  | 0       |
+|    mul_34s_32s_64_1_1_U31                                    | 4   |        | p_mid110    | mul  | auto    | 0       |
+|    p_mid112_fu_743_p2                                        | -   |        | p_mid112    | sub  | fabric  | 0       |
+|    sub_ln90_fu_768_p2                                        | -   |        | sub_ln90    | sub  | fabric  | 0       |
+|    mul_32ns_32s_64_1_1_U26                                   | 4   |        | mul_ln49    | mul  | auto    | 0       |
+|    sub_ln49_fu_833_p2                                        | -   |        | sub_ln49    | sub  | fabric  | 0       |
+|    grp_fu_945_p0                                             | -   |        | add_ln58    | add  | fabric  | 0       |
+|    sx_second_fu_985_p2                                       | -   |        | sx_second   | add  | fabric  | 0       |
+|    grp_fu_961_p0                                             | -   |        | add_ln58_1  | add  | fabric  | 0       |
+|    sy_second_fu_990_p2                                       | -   |        | sy_second   | add  | fabric  | 0       |
+|    mul_32s_32s_32_1_1_U27                                    | 3   |        | top         | mul  | auto    | 0       |
+|    mul_32s_32s_32_1_1_U28                                    | 3   |        | bottom      | mul  | auto    | 0       |
+|    add_ln98_fu_996_p2                                        | -   |        | add_ln98    | add  | fabric  | 0       |
+|    add_ln98_1_fu_1014_p2                                     | -   |        | add_ln98_1  | add  | fabric  | 0       |
+|    add_ln98_2_fu_1039_p2                                     | -   |        | add_ln98_2  | add  | fabric  | 0       |
+|    add_ln98_3_fu_1057_p2                                     | -   |        | add_ln98_3  | add  | fabric  | 0       |
+|    add_ln99_fu_1082_p2                                       | -   |        | add_ln99    | add  | fabric  | 0       |
+|    add_ln99_1_fu_1100_p2                                     | -   |        | add_ln99_1  | add  | fabric  | 0       |
+|    add_ln99_2_fu_1125_p2                                     | -   |        | add_ln99_2  | add  | fabric  | 0       |
+|    add_ln99_3_fu_1143_p2                                     | -   |        | add_ln99_3  | add  | fabric  | 0       |
+|    sub_i31_fu_1196_p2                                        | -   |        | sub_i31     | sub  | fabric  | 0       |
+|    sub12_i_fu_1309_p2                                        | -   |        | sub12_i     | sub  | fabric  | 0       |
+|    mul_8ns_32s_32_1_1_U23                                    | 2   |        | mul_ln69    | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U23                                    | 2   |        | mul_ln69_1  | mul  | auto    | 0       |
+|    grp_fu_484_p2                                             | -   |        | add_ln69    | add  | fabric  | 0       |
+|    mul_8ns_32s_32_1_1_U23                                    | 2   |        | mul_ln69_2  | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U23                                    | 2   |        | mul_ln69_3  | mul  | auto    | 0       |
+|    mul_32s_32s_32_1_1_U27                                    | 3   |        | mul_ln69_4  | mul  | auto    | 0       |
+|    grp_fu_484_p2                                             | -   |        | add_ln69_1  | add  | fabric  | 0       |
+|    mul_32s_32s_32_1_1_U27                                    | 3   |        | mul_ln69_5  | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U24                                    | 2   |        | mul_ln69_6  | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U24                                    | 2   |        | mul_ln69_7  | mul  | auto    | 0       |
+|    grp_fu_490_p2                                             | -   |        | add_ln69_4  | add  | fabric  | 0       |
+|    mul_8ns_32s_32_1_1_U24                                    | 2   |        | mul_ln69_8  | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U24                                    | 2   |        | mul_ln69_9  | mul  | auto    | 0       |
+|    mul_32s_32s_32_1_1_U28                                    | 3   |        | mul_ln69_10 | mul  | auto    | 0       |
+|    grp_fu_490_p2                                             | -   |        | add_ln69_5  | add  | fabric  | 0       |
+|    mul_32s_32s_32_1_1_U28                                    | 3   |        | mul_ln69_11 | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U25                                    | 2   |        | mul_ln69_12 | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U25                                    | 2   |        | mul_ln69_13 | mul  | auto    | 0       |
+|    grp_fu_496_p2                                             | -   |        | add_ln69_8  | add  | fabric  | 0       |
+|    mul_8ns_32s_32_1_1_U25                                    | 2   |        | mul_ln69_14 | mul  | auto    | 0       |
+|    mul_8ns_32s_32_1_1_U25                                    | 2   |        | mul_ln69_15 | mul  | auto    | 0       |
+|    mul_32s_32s_32_1_1_U29                                    | 3   |        | mul_ln69_16 | mul  | auto    | 0       |
+|    grp_fu_496_p2                                             | -   |        | add_ln69_9  | add  | fabric  | 0       |
+|    mul_32s_32s_32_1_1_U29                                    | 3   |        | mul_ln69_17 | mul  | auto    | 0       |
+|    add_ln89_fu_915_p2                                        | -   |        | add_ln89    | add  | fabric  | 0       |
++--------------------------------------------------------------+-----+--------+-------------+------+---------+---------+
+
+
+================================================================
+== Bind Storage Report
+================================================================
++--------------------+------+------+--------+----------+---------+------+---------+
+| Name               | BRAM | URAM | Pragma | Variable | Storage | Impl | Latency |
++--------------------+------+------+--------+----------+---------+------+---------+
+| + letterbox_resize | 12   | 0    |        |          |         |      |         |
+|   geometry_U       | -    | -    |        | geometry | ram_t2p | auto | 1       |
++--------------------+------+------+--------+----------+---------+------+---------+
+
+
+================================================================
+== Pragma Report
+================================================================
+* Valid Pragma Syntax
++-----------------+----------------------------------------+-------------------------------------------------------------------------------------+
+| Type            | Options                                | Location                                                                            |
++-----------------+----------------------------------------+-------------------------------------------------------------------------------------+
+| loop_tripcount  | min=1 max=320                          | ../../../preprocessing/letterbox_resize.cpp:120 in letterbox_resize_optimized       |
+| array_partition | variable=rows complete dim=1           | ../../../preprocessing/letterbox_resize.cpp:130 in letterbox_resize_optimized, rows |
+| bind_storage    | variable=rows type=ram_2p impl=bram    | ../../../preprocessing/letterbox_resize.cpp:131 in letterbox_resize_optimized, rows |
+| loop_tripcount  | min=1 max=2                            | ../../../preprocessing/letterbox_resize.cpp:142 in letterbox_resize_optimized       |
+| pipeline        | II=1                                   | ../../../preprocessing/letterbox_resize.cpp:148 in letterbox_resize_optimized       |
+| loop_tripcount  | min=1 max=1920                         | ../../../preprocessing/letterbox_resize.cpp:149 in letterbox_resize_optimized       |
+| pipeline        | II=1                                   | ../../../preprocessing/letterbox_resize.cpp:160 in letterbox_resize_optimized       |
+| interface       | s_axilite bundle=control port=height   | ../../../preprocessing/run_hls.tcl:33 in letterbox_resize, height                   |
+| interface       | s_axilite bundle=control port=input    | ../../../preprocessing/run_hls.tcl:33 in letterbox_resize, input                    |
+| interface       | s_axilite bundle=control port=metadata | ../../../preprocessing/run_hls.tcl:33 in letterbox_resize, metadata                 |
+| interface       | s_axilite bundle=control port=output   | ../../../preprocessing/run_hls.tcl:33 in letterbox_resize, output                   |
+| interface       | s_axilite bundle=control port=return   | ../../../preprocessing/run_hls.tcl:33 in letterbox_resize, return                   |
+| interface       | s_axilite bundle=control port=width    | ../../../preprocessing/run_hls.tcl:33 in letterbox_resize, width                    |
++-----------------+----------------------------------------+-------------------------------------------------------------------------------------+
+
+

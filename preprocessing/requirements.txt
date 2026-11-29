@@ -1,0 +1,3 @@
+-r ../yolov26_fpga_project/reference/requirements.txt
+numpy==2.4.1
+opencv-python==5.0.0.93

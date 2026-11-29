@@ -1,0 +1,41 @@
+{
+  "checkpoint": "yolo26n-seg.pt",
+  "checkpoint_sha256": "361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f",
+  "image": "bus.jpg",
+  "image_sha256": "c02019c4979c191eb739ddd944445ef408dad5679acab6fd520ef9d434bfbc63",
+  "torch": "2.9.1",
+  "ultralytics": "8.4.202",
+  "opencv": "5.0.0",
+  "architecture": "yolo26n-seg.yaml",
+  "classes": 80,
+  "checkpoint_yaml_end2end": true,
+  "runtime_end2end": false,
+  "one_to_one_head_present": true,
+  "fused": false,
+  "device": "cpu",
+  "dtype": "float32",
+  "threads": 4,
+  "interop_threads": 1,
+  "cpu": "Apple M4 Pro",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.7",
+  "sizes": [
+    320
+  ],
+  "warmups": 5,
+  "repeats": 25,
+  "graphs": {
+    "checkpoint": {
+      "parameters": 3126280,
+      "fused": false,
+      "runtime_end2end": false,
+      "one_to_one_head_present": true
+    },
+    "fused_predictor": {
+      "parameters": 2722980,
+      "fused": true,
+      "runtime_end2end": false,
+      "one_to_one_head_present": false
+    }
+  }
+}

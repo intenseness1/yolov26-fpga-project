@@ -1,0 +1,38 @@
+{
+  "quant_bus": {
+    "scale": 0.00392156862745098,
+    "gain_q24": 16777216,
+    "zero_point": -128,
+    "q24_vs_requested_mismatches": 0
+  },
+  "quant_ties": {
+    "scale": 0.00784313725490196,
+    "gain_q24": 8388608,
+    "zero_point": -17,
+    "q24_vs_requested_mismatches": 0
+  },
+  "quant_saturation": {
+    "scale": 0.00130718954248366,
+    "gain_q24": 50331648,
+    "zero_point": -128,
+    "q24_vs_requested_mismatches": 0
+  },
+  "quant_fractional": {
+    "scale": 0.00997,
+    "gain_q24": 6599098,
+    "zero_point": 13,
+    "q24_vs_requested_mismatches": 0
+  },
+  "quant_max_gain": {
+    "scale": 3.0637254916227367e-05,
+    "gain_q24": 2147483647,
+    "zero_point": -128,
+    "q24_vs_requested_mismatches": 0
+  },
+  "quant_min_gain": {
+    "scale": 65793.00392156863,
+    "gain_q24": 1,
+    "zero_point": 127,
+    "q24_vs_requested_mismatches": 0
+  }
+}
