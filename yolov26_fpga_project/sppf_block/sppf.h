@@ -1,23 +1,37 @@
 #ifndef SPPF_H
 #define SPPF_H
 
-constexpr int channels = 128;
-constexpr int height = 10;
-constexpr int width = 10;
-constexpr int elements = channels * height * width;
+#include "../gemm_engine/gemm_engine.h"
 
-// buffers stored in channels, height, width order 
-void max_pool(const float input[elements], float output[elements]);
+constexpr int channels       = 128;
+constexpr int height         = 10;
+constexpr int width          = 10;
+constexpr int spatial_size   = height * width;
+constexpr int channel_blocks = channels / GEMM_IC_LANES; // 8 x 16-channel words per pixel
+constexpr int sppf_words     = spatial_size * channel_blocks;
 
-// calls max pool three times and concatenates results together 
-void sppf_pool_concat(const float input[elements], float output[4 * elements]);
+// Buffers are stored in packed NHWC-16 order (matching gemm_engine.h):
+//   word_idx = (h * width + w) * num_ch_blocks + (ch / 16), lane = ch % 16.
+void max_pool(const word128_t input[sppf_words], word128_t output[sppf_words]);
 
-// runs full sppf block 
-void sppf(const float input[2*elements],
-          const float weights1[channels * (2*channels)], // first 1x1 convolution 
-          const float bias1[channels],
-          const float weights2[(2*channels) * (4*channels)], // second 1x1 convolution 
-          const float bias2[2*channels],
-          float output[2*elements]);
+// Calls max_pool three times and concatenates [input, p1, p2, p3] along channels
+// into a 512-channel (32 blocks/pixel) NHWC-16 tensor.
+void sppf_pool_concat(const word128_t input[sppf_words], word128_t output[4 * sppf_words]);
+
+// Runs the full INT8 SPPF block using conv1x1_gemm_engine for cv1 (256->128, linear)
+// and cv2 (512->256, SiLU + fused residual shortcut from input).
+void sppf(
+    const word128_t        input[2 * sppf_words],
+    const word256_t*       weights_ddr,
+    const int32_t*         bias_folded,
+    const uint16_t*        requant_m,
+    const uint8_t*         requant_shift,
+    const int8_t           silu_lut_cv1[EPI_SILU_LUT_SIZE],
+    const int8_t           silu_lut_cv2[EPI_SILU_LUT_SIZE],
+    const int16_t          res_lut_cv2[EPI_RES_LUT_SIZE],
+    const Conv1x1LayerCfg& cfg1,
+    const Conv1x1LayerCfg& cfg2,
+    word128_t              output[2 * sppf_words]
+);
 
 #endif
