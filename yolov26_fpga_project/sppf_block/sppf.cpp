@@ -107,24 +107,67 @@ void sppf(
 ) {
     #pragma HLS ALLOCATION function instances=conv1x1_gemm_engine limit=1
 
-    // Full SPPF block: cv1 (256->128) -> 3x MaxPool + Concat (512) -> cv2 (512->256, SiLU + residual)
-    word128_t projected[sppf_words];
-    word128_t concat[4 * sppf_words];
-    #pragma HLS BIND_STORAGE variable=projected type=ram_2p impl=bram
-    #pragma HLS BIND_STORAGE variable=concat type=ram_2p impl=bram
+    // Shared disjoint local buffers so BOTH conv1x1_gemm_engine calls bind to the
+    // exact same physical arrays (prevents Vitis from cloning a 2nd GEMM core AND
+    // prevents DATAFLOW port aliasing between in_buf, res_buf, and attn_rhs_buf).
+    word128_t bufP[4 * sppf_words];        // Input to cv1 (1600w) and cv2 (3200w)
+    word128_t bufQ[2 * sppf_words];        // Output of cv1 (800w) and cv2 (1600w)
+    word128_t res_local[2 * sppf_words];   // Dedicated non-aliased residual copy of input
+    word128_t dummy_rhs[1];                // Dedicated non-aliased dummy for unused attn_rhs_buf
+    int8_t    silu_lut_buf[EPI_SILU_LUT_SIZE];
+
+    #pragma HLS BIND_STORAGE variable=bufP type=ram_2p impl=bram
+    #pragma HLS BIND_STORAGE variable=bufQ type=ram_2p impl=bram
+    #pragma HLS BIND_STORAGE variable=res_local type=ram_2p impl=bram
+    #pragma HLS BIND_STORAGE variable=silu_lut_buf type=ram_2p impl=bram
+
+    dummy_rhs[0] = make_zero_word128();
+
+    // 1. Copy top-level input into bufP (for cv1) and res_local (for cv2 residual shortcut)
+    SPPF_LOAD_IN:
+    for (int i = 0; i < 2 * sppf_words; ++i) {
+        #pragma HLS PIPELINE II=1
+        const word128_t v = input[i];
+        bufP[i]      = v;
+        res_local[i] = v;
+    }
+
+    // 2. Load cv1 SiLU LUT and run cv1 (256 -> 128, no residual): bufP -> bufQ
+    SPPF_LOAD_LUT1:
+    for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
+        #pragma HLS PIPELINE II=1
+        silu_lut_buf[i] = silu_lut_cv1[i];
+    }
+
+    Conv1x1LayerCfg cfg1_local = cfg1;
+    cfg1_local.use_res_add = false;
 
     conv1x1_gemm_engine(
-        input, input, input, projected,
+        bufP, res_local, dummy_rhs, bufQ,
         weights_ddr, bias_folded, requant_m, requant_shift,
-        silu_lut_cv1, res_lut_cv2, cfg1
+        silu_lut_buf, res_lut_cv2, cfg1_local
     );
 
-    sppf_pool_concat(projected, concat);
+    // 3. Run 3x 5x5 MaxPool + Concat (128 -> 512): bufQ -> bufP
+    sppf_pool_concat(bufQ, bufP);
 
-    // Residual connection (output += input) is fused inside conv1x1_gemm_engine via cfg2.use_res_add
+    // 4. Load cv2 SiLU LUT and run cv2 (512 -> 256, SiLU + fused residual from res_local): bufP -> bufQ
+    SPPF_LOAD_LUT2:
+    for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
+        #pragma HLS PIPELINE II=1
+        silu_lut_buf[i] = silu_lut_cv2[i];
+    }
+
     conv1x1_gemm_engine(
-        concat, input, input, output,
+        bufP, res_local, dummy_rhs, bufQ,
         weights_ddr, bias_folded, requant_m, requant_shift,
-        silu_lut_cv2, res_lut_cv2, cfg2
+        silu_lut_buf, res_lut_cv2, cfg2
     );
+
+    // 5. Write final output from bufQ -> top-level output port
+    SPPF_STORE_OUT:
+    for (int i = 0; i < 2 * sppf_words; ++i) {
+        #pragma HLS PIPELINE II=1
+        output[i] = bufQ[i];
+    }
 }
