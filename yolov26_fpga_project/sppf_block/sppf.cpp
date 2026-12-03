@@ -132,37 +132,31 @@ void sppf(
         res_local[i] = v;
     }
 
-    // 2. Load cv1 SiLU LUT and run cv1 (256 -> 128, no residual): bufP -> bufQ
-    SPPF_LOAD_LUT1:
-    for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
-        #pragma HLS PIPELINE II=1
-        silu_lut_buf[i] = silu_lut_cv1[i];
+    // 2-4. Single call site in a 2-stage loop guarantees Vitis instantiates
+    //      EXACTLY ONE conv1x1_gemm_engine core shared by cv1 and cv2:
+    //        stage 0: cv1 (256->128, linear) + 3x MaxPool + Concat (bufQ -> bufP)
+    //        stage 1: cv2 (512->256, SiLU + fused residual from res_local)
+    SPPF_STAGES:
+    for (int stage = 0; stage < 2; ++stage) {
+        #pragma HLS UNROLL off
+        #pragma HLS LOOP_TRIPCOUNT min=2 max=2
+        SPPF_LOAD_LUT:
+        for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
+            #pragma HLS PIPELINE II=1
+            silu_lut_buf[i] = (stage == 0) ? silu_lut_cv1[i] : silu_lut_cv2[i];
+        }
+
+        const Conv1x1LayerCfg cur_cfg = (stage == 0) ? cfg1 : cfg2;
+        conv1x1_gemm_engine(
+            bufP, res_local, dummy_rhs, bufQ,
+            weights_ddr, bias_folded, requant_m, requant_shift,
+            silu_lut_buf, res_lut_cv2, cur_cfg
+        );
+
+        if (stage == 0) {
+            sppf_pool_concat(bufQ, bufP);
+        }
     }
-
-    Conv1x1LayerCfg cfg1_local = cfg1;
-    cfg1_local.use_res_add = false;
-
-    conv1x1_gemm_engine(
-        bufP, res_local, dummy_rhs, bufQ,
-        weights_ddr, bias_folded, requant_m, requant_shift,
-        silu_lut_buf, res_lut_cv2, cfg1_local
-    );
-
-    // 3. Run 3x 5x5 MaxPool + Concat (128 -> 512): bufQ -> bufP
-    sppf_pool_concat(bufQ, bufP);
-
-    // 4. Load cv2 SiLU LUT and run cv2 (512 -> 256, SiLU + fused residual from res_local): bufP -> bufQ
-    SPPF_LOAD_LUT2:
-    for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
-        #pragma HLS PIPELINE II=1
-        silu_lut_buf[i] = silu_lut_cv2[i];
-    }
-
-    conv1x1_gemm_engine(
-        bufP, res_local, dummy_rhs, bufQ,
-        weights_ddr, bias_folded, requant_m, requant_shift,
-        silu_lut_buf, res_lut_cv2, cfg2
-    );
 
     // 5. Write final output from bufQ -> top-level output port
     SPPF_STORE_OUT:
