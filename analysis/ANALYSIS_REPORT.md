@@ -25,7 +25,7 @@ I also ran Shanker's C++ test, then fed his max-pool and pool-and-concatenate fu
 
 ## Run it again
 
-From the repo root, with the packages in `yolov26_fpga_project/reference/requirements.txt` installed:
+From the repo root, with the packages in `reference/requirements.txt` installed:
 
 ```sh
 python analysis/analyze_model.py --output /tmp/yolo26-analysis

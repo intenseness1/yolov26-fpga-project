@@ -20,7 +20,7 @@ CANVAS = (320, 320)
 PROTO_SHAPE = (32, 80, 80)
 HEAD_SHAPE = (1, 116, 2100)
 MAX_DETECTIONS = 300
-REPO_CHECKPOINT = Path("yolov26_fpga_project/reference/outputs/yolo26n-seg.pt")
+REPO_CHECKPOINT = Path("reference/outputs/yolo26n-seg.pt")
 
 
 def find_checkpoint(explicit_path):

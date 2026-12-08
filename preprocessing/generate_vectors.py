@@ -9,7 +9,7 @@ import numpy as np
 from ultralytics.data.augment import LetterBox
 
 HERE = Path(__file__).resolve().parent
-IMAGES = HERE.parent / "yolov26_fpga_project/reference/examples"
+IMAGES = HERE.parent / "reference/examples"
 GAIN_UNIT = 1 << 24
 MAX_GAIN = 0x7FFFFFFF
 

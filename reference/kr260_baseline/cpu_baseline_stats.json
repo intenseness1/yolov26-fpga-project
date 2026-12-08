@@ -1,0 +1,15 @@
+{
+  "model": "yolo26n-seg.pt",
+  "imgsz": 320,
+  "num_frames": 100,
+  "wall_clock_sec": 102.5783,
+  "achieved_fps": 0.97,
+  "median_ms": {
+    "preprocess": 3.24,
+    "inference": 1007.07,
+    "postprocess": 8.39,
+    "total": 1015.73
+  },
+  "mean_ms_total": 1023.5,
+  "source_fps": 12.0
+}
