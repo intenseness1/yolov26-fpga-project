@@ -13,7 +13,7 @@ from ultralytics import YOLO
 from ultralytics.data.augment import LetterBox
 
 ANALYSIS_DIR = Path(__file__).resolve().parent
-REFERENCE_DIR = ANALYSIS_DIR.parent / "yolov26_fpga_project" / "reference"
+REFERENCE_DIR = ANALYSIS_DIR.parent / "reference"
 OFFICIAL_SHA256 = "361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f"
 
 

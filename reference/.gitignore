@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+.DS_Store
+demo_100/
+frames_100/
+seg_frames/

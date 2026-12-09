@@ -34,7 +34,7 @@ python -m pip install -r preprocessing/requirements.txt
 bash preprocessing/run_native.sh
 ```
 
-The runner generates fixtures in a scratch directory, runs the original comparison and the final wide-resize checks, and runs a one-image PyTorch comparison using the 32-bit buffered output. The wide native output is separately checked against that buffered output byte for byte. The runner prints the path to its CSVs and JSON. Set `PYTHON` or `CXX` to select the interpreter or compiler. The generator and model check reuse the bus image and checkpoint in `yolov26_fpga_project/reference/`.
+The runner generates fixtures in a scratch directory, runs the original comparison and the final wide-resize checks, and runs a one-image PyTorch comparison using the 32-bit buffered output. The wide native output is separately checked against that buffered output byte for byte. The runner prints the path to its CSVs and JSON. Set `PYTHON` or `CXX` to select the interpreter or compiler. The generator and model check reuse the bus image and checkpoint in `reference/`.
 
 ## Run Vitis HLS on a lab machine
 
