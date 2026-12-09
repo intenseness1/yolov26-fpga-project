@@ -3,7 +3,7 @@
 #include "c3k2_attn.h"   // ATTN_* constants, C3K2_NOINLINE
  
 // ------------------------------------------------------------------------------------
-// Attention core (MODE_ATTN_QK / MODE_ATTN_AV).
+// Attention core on the teammate's engine (MODE_ATTN_QK / MODE_ATTN_AV).
 //   per head:  S = Q^T K   (engine, raw int32)  ->  integer softmax (here)  ->  O = P V  (engine, int8)
 // The engine multiplies in_buf[pixel][ic] by rhs[oc][ic], so
 //   QK: in = Q  [token][kd/16 words], rhs = K   [token][kd/16 words], out = S  [token][oc_tiles*4 words]
@@ -14,9 +14,9 @@
 // ------------------------------------------------------------------------------------
 // dummy engine arguments (the attention modes do not use them)
 static int16_t   dummy_res_lut[EPI_RES_LUT_SIZE];
-static word128_t unused_word[1];
+static word128_t unused_word[ENGINE_AUX_WORDS];  // same size as attn_rhs: one engine signature
  
-static const int ATTN_RHS_WORDS = 512;     // max(N*kd/16, hd*N/16) for N <= 128, kd = 32, hd = 64
+static const int ATTN_RHS_WORDS = ENGINE_AUX_WORDS;     // max(N*kd/16, hd*N/16) for N <= 128, kd = 32, hd = 64
 static word128_t attn_rhs[ATTN_RHS_WORDS];
 // qkv tensor kept as packed words [token][nwq] (bufQ is reused as the engine output)
 static word128_t at_qkvw[ATTN_MAX_TOKENS * ATTN_MAX_QKV / 16];
@@ -30,14 +30,16 @@ C3K2_NOINLINE
         at_qkvw[i] = Q[i];
     }
 }
+ 
 void attention_engine(word128_t *bufP, word128_t *bufQ, uint32_t H, uint32_t W, uint32_t nh, uint32_t kd, uint32_t hd, const ConvRec &pe,
-                      const word256_t *w1x1, const int32_t *bias, const uint16_t *req_m,
-                      const uint8_t *req_shift, const int8_t *luts, int8_t *at_o, int8_t *at_v) 
-  {
-    C3K2_NOINLINE
-    #ifndef __SYNTHESIS__
-        assert(kd % 16 == 0 && hd % 16 == 0 && H * W <= ATTN_MAX_TOKENS);
-    #endif
+                             const word256_t *w1x1, const int32_t *bias, const uint16_t *req_m,
+                             const uint8_t *req_shift, const int8_t *luts, int8_t *at_o, int8_t *at_v) {
+// Inline into the caller: this function calls the 1x1 engine, and a module that calls the engine gets
+// its OWN copy of the engine (26% LUT, 17% DSP, 13% BRAM). Inlined, all engine calls share one instance.
+#pragma HLS INLINE
+#ifndef __SYNTHESIS__
+    assert(kd % 16 == 0 && hd % 16 == 0 && H * W <= ATTN_MAX_TOKENS);
+#endif
     const uint32_t N        = H * W;
     const uint32_t stride   = 2 * kd + hd;                   // channels per head in qkv (multiple of 16)
     const uint32_t c        = nh * hd;

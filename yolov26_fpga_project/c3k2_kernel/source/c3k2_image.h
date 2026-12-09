@@ -12,7 +12,8 @@
  
 struct C3k2Image {
     std::vector<word256_t> w1;      // 1x1 weights, engine DDR order
-    std::vector<int8_t>    w3;      // 3x3 weights [out][in][ky][kx]
+    std::vector<int8_t>    w3;      // flat int8 [c][ky][kx]: attention pe depthwise conv only
+    std::vector<word256_t> w3p;     // dense 3x3 weights packed for conv3x3_silu_s1 (word256 units)
     std::vector<int32_t>   bias;
     std::vector<uint16_t>  req_m;
     std::vector<uint8_t>   req_shift;
@@ -35,6 +36,29 @@ inline uint32_t add_params(C3k2Image &im, const int32_t *b, const uint16_t *m, c
 inline uint32_t add_w3(C3k2Image &im, const int8_t *w, size_t count) {
     const uint32_t off = static_cast<uint32_t>(im.w3.size());
     im.w3.insert(im.w3.end(), w, w + count);
+    return off;
+}
+ 
+// Packs dense 3x3 weights w[oc][ic][ky][kx] into the 3x3 block's layout and returns the word256 offset:
+//   [((oc_tile*9 + tap)*ic_blks + ic_blk)*8 + pair],  lo128 = oc lane 2*pair, hi128 = oc lane 2*pair+1,
+//   lane l of a word = input channel ic_blk*16 + l;  tap = ky*3 + kx; lanes beyond oc / ic are zero.
+inline uint32_t add_w3p(C3k2Image &im, const int8_t *w, int oc, int ic) {
+    const uint32_t off = static_cast<uint32_t>(im.w3p.size());
+    const int ic_blks = (ic + 15) / 16, oc_tiles = (oc + 15) / 16;
+    im.w3p.resize(off + size_t(oc_tiles) * 9 * ic_blks * GEMM_BEATS_PER_BLK);
+    auto word = [&](int o, int tap, int blk) {
+        word128_t wd = make_zero_word128();
+        if (o < oc)
+            for (int l = 0; l < 16 && blk * 16 + l < ic; ++l)
+                set_lane_i8(wd, l, w[((size_t(o) * ic + blk * 16 + l) * 3 + tap / 3) * 3 + tap % 3]);
+        return wd;
+    };
+    for (int t = 0; t < oc_tiles; ++t)
+        for (int tap = 0; tap < 9; ++tap)
+            for (int b = 0; b < ic_blks; ++b)
+                for (int pair = 0; pair < GEMM_BEATS_PER_BLK; ++pair)
+                    im.w3p[off + ((size_t(t) * 9 + tap) * ic_blks + b) * GEMM_BEATS_PER_BLK + pair] =
+                        make_word256(word(t * 16 + 2 * pair, tap, b), word(t * 16 + 2 * pair + 1, tap, b));
     return off;
 }
  
@@ -69,10 +93,10 @@ C3k2Desc add_layer(C3k2Image &im, const typename L::QWeights &q, uint32_t &act_c
     d.rec_base = static_cast<uint32_t>(im.recs.size());
     for (int n = 0; n < L::N; ++n) {
         if (L::INNER == 0 || L::INNER == 2) {
-            im.recs.push_back({add_w3(im, &q.bn_w1[n][0][0][0][0], size_t(HC) * CH * 9),
+            im.recs.push_back({add_w3p(im, &q.bn_w1[n][0][0][0][0], HC, CH),
                                add_params(im, q.bn_b1[n], q.bn_m1[n], q.bn_s1[n], HC),
                                add_lut(im, q.bn_lut1[n])});
-            im.recs.push_back({add_w3(im, &q.bn_w2[n][0][0][0][0], size_t(CH) * HC * 9),
+            im.recs.push_back({add_w3p(im, &q.bn_w2[n][0][0][0][0], CH, HC),
                                add_params(im, q.bn_b2[n], q.bn_m2[n], q.bn_s2[n], CH),
                                add_lut(im, q.bn_lut2[n])});
             if (L::INNER == 2) {
@@ -104,10 +128,10 @@ C3k2Desc add_layer(C3k2Image &im, const typename L::QWeights &q, uint32_t &act_c
             im.recs.push_back({w1_base + Lay::k2_w(n), p_base + Lay::k2_p(n), add_lut(im, q.k_lut2[n])});
             im.recs.push_back({w1_base + Lay::k3_w(n), p_base + Lay::k3_p(n), add_lut(im, q.k_lut3[n])});
             for (int j = 0; j < 2; ++j) {
-                im.recs.push_back({add_w3(im, &q.km_w1[n][j][0][0][0][0], size_t(HC) * HC * 9),
+                im.recs.push_back({add_w3p(im, &q.km_w1[n][j][0][0][0][0], HC, HC),
                                    add_params(im, q.km_b1[n][j], q.km_m1[n][j], q.km_s1[n][j], HC),
                                    add_lut(im, q.km_lut1[n][j])});
-                im.recs.push_back({add_w3(im, &q.km_w2[n][j][0][0][0][0], size_t(HC) * HC * 9),
+                im.recs.push_back({add_w3p(im, &q.km_w2[n][j][0][0][0][0], HC, HC),
                                    add_params(im, q.km_b2[n][j], q.km_m2[n][j], q.km_s2[n][j], HC),
                                    add_lut(im, q.km_lut2[n][j])});
             }

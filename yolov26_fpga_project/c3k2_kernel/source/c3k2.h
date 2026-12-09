@@ -43,7 +43,8 @@ void c3k2(
     const C3k2Desc d,
     word128_t*       act,
     const word256_t* w1x1,
-    const int8_t*    w3x3,
+    const int8_t*    w3x3,   // flat int8 [c][ky][kx]: only the attention pe depthwise conv reads this
+    const word256_t* w3p,    // dense 3x3 convs, packed for conv3x3_silu_s1 (see pack_w3x3 in c3k2_image.h)
     const int32_t*   bias,
     const uint16_t*  req_m,
     const uint8_t*   req_shift,

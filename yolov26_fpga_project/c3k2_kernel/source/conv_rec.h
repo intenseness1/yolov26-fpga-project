@@ -22,5 +22,10 @@ struct ConvRec {
     uint32_t aux1;
 };
  
+// Size of the engine's unused/auxiliary array arguments. EVERY conv1x1_gemm_engine call must pass arrays of
+// this size for res_buf and attn_rhs_buf (including attention's attn_rhs): HLS clones the engine when
+// call sites pass arrays of different sizes, and each clone is a full extra copy of the engine.
+constexpr int ENGINE_AUX_WORDS = 512;
+ 
 #endif
  

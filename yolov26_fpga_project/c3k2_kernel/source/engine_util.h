@@ -10,7 +10,7 @@
 #include "conv_rec.h"
  
 static int16_t   dummy_res_lut[EPI_RES_LUT_SIZE];  // only read when use_res_add is set
-static word128_t unused_word[1];
+static word128_t unused_word[ENGINE_AUX_WORDS];  // same size as attention's attn_rhs: see conv_rec.h
  
 static inline uint32_t blocks16(uint32_t c) { return (c + 15) / 16; }
  
@@ -43,6 +43,8 @@ static void run_1x1(const word128_t *in, word128_t *out, uint32_t h, uint32_t w,
                     const ConvRec &r, const word256_t *w1x1, const int32_t *bias,
                     const uint16_t *req_m, const uint8_t *req_shift, const int8_t *luts,
                     EpilogueMode epi = EPI_SILU_INT8) {
+// Always inline: a separate run_1x1 module would hold its own copy of the 1x1 engine.
+#pragma HLS INLINE
     Conv1x1LayerCfg cfg;
     cfg.mode              = MODE_CONV1X1;
     cfg.epi_mode          = epi;
