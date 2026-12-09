@@ -6,7 +6,7 @@
 #include <cassert>
  
 #ifndef C3K2_USE_URAM
-#define C3K2_USE_URAM 0
+#define C3K2_USE_URAM 1
 #endif
  
 // ------------------------------------------------------------------------------------

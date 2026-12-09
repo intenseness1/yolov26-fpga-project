@@ -30,12 +30,14 @@ C3K2_NOINLINE
         at_qkvw[i] = Q[i];
     }
 }
- 
+void attention_engine(word128_t *bufP, word128_t *bufQ, uint32_t H, uint32_t W, uint32_t nh, uint32_t kd, uint32_t hd, const ConvRec &pe,
+                      const word256_t *w1x1, const int32_t *bias, const uint16_t *req_m,
+                      const uint8_t *req_shift, const int8_t *luts, int8_t *at_o, int8_t *at_v) 
   {
-C3K2_NOINLINE
-#ifndef __SYNTHESIS__
-    assert(kd % 16 == 0 && hd % 16 == 0 && H * W <= ATTN_MAX_TOKENS);
-#endif
+    C3K2_NOINLINE
+    #ifndef __SYNTHESIS__
+        assert(kd % 16 == 0 && hd % 16 == 0 && H * W <= ATTN_MAX_TOKENS);
+    #endif
     const uint32_t N        = H * W;
     const uint32_t stride   = 2 * kd + hd;                   // channels per head in qkv (multiple of 16)
     const uint32_t c        = nh * hd;
