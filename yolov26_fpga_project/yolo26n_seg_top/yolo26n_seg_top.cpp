@@ -307,3 +307,221 @@ static void exec_concat_copy(word128_t* act_ddr, const YoloOpDesc& d) {
     load_tensor_slice(act_ddr, d.in_a_off, bufP, npix, d.src_pitch_w, 0u, nw);
     store_tensor_slice(act_ddr, d.out_off, bufP, npix, d.dst_pitch_w, d.dst_ch_off_w, nw);
 }
+
+// ============================================================================
+// Part 4: Unified PSABlock / Multi-Head Attention + DWConv PE Handler
+//   Covers both L10 (C2PSA) and L22 (C3k2 attn=True) on shared GEMM + spatial_ops.
+//   Uses bufR[0..2047] for QKV and bufR[2048..3071] for packed O (saves 39 BRAMs).
+// ============================================================================
+
+constexpr uint32_t ATTN_O_BASE = 2048; // Offset inside bufR[] for packed attention output O
+
+static void exec_psablock(
+    word128_t*        act_ddr,
+    const word256_t*  weights_256,
+    const word128_t*  weights_dw,
+    const int32_t*    bias_folded,
+    const uint16_t*   requant_m,
+    const uint8_t*    requant_shift,
+    const YoloOpDesc& d
+) {
+#pragma HLS INLINE off
+    const uint32_t N        = static_cast<uint32_t>(d.in_h) * d.in_w;
+    const uint32_t nh       = d.attn_nh;
+    const uint32_t kd       = d.attn_kd;
+    const uint32_t hd       = d.attn_hd;
+    const uint32_t ch       = nh * hd;
+    const uint32_t c_blks   = ceil_blks16(ch);
+    const uint32_t sw_w     = (2u * kd + hd) / GEMM_IC_LANES; // QKV words per head
+    const uint32_t nwq      = nh * sw_w;                      // QKV words per token
+    const uint32_t kb       = kd / GEMM_IC_LANES;
+    const uint32_t hb       = hd / GEMM_IC_LANES;
+    const uint32_t nb       = ceil_blks16(N);
+
+    // 1) Load packed QKV tensor into bufR[0..] and 512-entry exp LUT into BRAM
+    load_tensor_slice(act_ddr, d.in_a_off, bufR, N, d.src_pitch_w, 0u, nwq);
+
+    const uint16_t m_idx  = requant_m[d.attn_sm_param];
+    const uint8_t  sh_idx = requant_shift[d.attn_sm_param];
+    uint16_t exp_lut[YOLO_ATTN_EXP_SIZE];
+    ATTN_LOAD_EXP:
+    for (uint32_t i = 0; i < YOLO_ATTN_EXP_SIZE; ++i) {
+#pragma HLS PIPELINE II=1
+        exp_lut[i] = requant_m[d.attn_exp_off + i];
+    }
+
+    Conv1x1LayerCfg gcfg;
+    gcfg.in_h              = d.in_h;
+    gcfg.in_w              = d.in_w;
+    gcfg.weight_offset_256 = 0u;
+    gcfg.out_zp            = 0;
+    gcfg.use_res_add       = false;
+    gcfg.deconv_phase      = 0;
+
+    // 2) Per-head attention: S = Q^T @ K -> integer Softmax -> O_h = P @ V
+    ATTN_HEAD:
+    for (uint32_t h = 0; h < nh; ++h) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=2
+        // 2a) Extract Q -> bufP and K -> attn_rhs (128-bit word copies)
+        ATTN_QK_COPY:
+        for (uint32_t b = 0; b < N; ++b) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=128
+            for (uint32_t blk = 0; blk < kb; ++blk) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=2
+#pragma HLS PIPELINE II=1
+                bufP[b * kb + blk]     = bufR[b * nwq + h * sw_w + blk];
+                attn_rhs[b * kb + blk] = bufR[b * nwq + h * sw_w + kb + blk];
+            }
+        }
+
+        // 2b) Q^T @ K on shared GEMM (raw int32 scores -> bufQ)
+        gcfg.mode            = MODE_ATTN_QK;
+        gcfg.epi_mode        = EPI_RAW_INT32;
+        gcfg.ic              = static_cast<uint16_t>(kd);
+        gcfg.oc              = static_cast<uint16_t>(N);
+        gcfg.param_offset    = 0u;
+        gcfg.is_unsigned_act = false;
+        run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
+                        bias_folded, requant_m, requant_shift, gcfg);
+
+        // 2c) 3-pass pure-integer Softmax over keys (bufQ -> packed uint8 P in bufP)
+        ATTN_SM_ROW:
+        for (uint32_t a = 0; a < N; ++a) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=128
+            uint16_t e[YOLO_ATTN_MAX_TOKENS];
+            const uint32_t row = a * nb * 4u;
+
+            int32_t amax = -2147483647 - 1;
+            ATTN_SM_MAX:
+            for (uint32_t b = 0; b < N; ++b) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=128
+#pragma HLS PIPELINE II=1
+                const int32_t s = get_lane_i32(bufQ[row + (b >> 2)], static_cast<int>(b & 3u));
+                if (s > amax) amax = s;
+            }
+
+            uint32_t sum = 0u;
+            ATTN_SM_EXP:
+            for (uint32_t b = 0; b < N; ++b) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=128
+#pragma HLS PIPELINE II=1
+                const int32_t  s   = get_lane_i32(bufQ[row + (b >> 2)], static_cast<int>(b & 3u));
+                const int32_t  idx = epilogue_requant_lane(amax - s, m_idx, sh_idx);
+                const uint16_t ev  = (idx >= static_cast<int32_t>(YOLO_ATTN_EXP_SIZE))
+                                     ? static_cast<uint16_t>(0) : exp_lut[idx];
+                e[b] = ev;
+                sum += ev;
+            }
+
+            const uint32_t recip = (255u << 24) / sum;
+            word128_t wp = make_zero_word128();
+            ATTN_SM_NORM:
+            for (uint32_t b = 0; b < nb * 16u; ++b) {
+#pragma HLS LOOP_TRIPCOUNT min=112 max=128
+#pragma HLS PIPELINE II=1
+                const uint32_t l  = b & 15u;
+                const uint32_t ev = (b < N) ? static_cast<uint32_t>(e[b]) : 0u;
+                const uint32_t pv = (ev * recip + (1u << 23)) >> 24;
+                if (l == 0u) wp = make_zero_word128();
+                set_lane_u8(wp, static_cast<int>(l), static_cast<uint8_t>(pv > 255u ? 255u : pv));
+                if (l == 15u) bufP[a * nb + (b >> 4)] = wp;
+            }
+        }
+
+        // 2d) Transpose V from bufR into attn_rhs as V^T [hd][N/16] (16x16 byte tiles)
+        ATTN_VT_JB:
+        for (uint32_t jb = 0; jb < nb; ++jb) {
+#pragma HLS LOOP_TRIPCOUNT min=7 max=8
+            ATTN_VT_J:
+            for (uint32_t j = 0; j < hb; ++j) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=4
+                word128_t t[16];
+#pragma HLS ARRAY_PARTITION variable=t complete dim=1
+                ATTN_VT_RD:
+                for (uint32_t k = 0; k < 16u; ++k) {
+#pragma HLS PIPELINE II=1
+                    const uint32_t b = jb * 16u + k;
+                    t[k] = (b < N) ? bufR[b * nwq + h * sw_w + 2u * kb + j] : make_zero_word128();
+                }
+                ATTN_VT_WR:
+                for (uint32_t l = 0; l < 16u; ++l) {
+#pragma HLS PIPELINE II=1
+                    word128_t wv = make_zero_word128();
+                    for (uint32_t k = 0; k < 16u; ++k) {
+#pragma HLS UNROLL
+                        set_lane_i8(wv, static_cast<int>(k), get_lane_i8(t[k], static_cast<int>(l)));
+                    }
+                    attn_rhs[(j * 16u + l) * nb + jb] = wv;
+                }
+            }
+        }
+
+        // 2e) P @ V on shared GEMM (unsigned uint8 P x int8 V^T -> int8 O_h in bufQ)
+        gcfg.mode            = MODE_ATTN_AV;
+        gcfg.epi_mode        = EPI_LINEAR_INT8;
+        gcfg.ic              = static_cast<uint16_t>(nb * 16u);
+        gcfg.oc              = static_cast<uint16_t>(hd);
+        gcfg.param_offset    = d.attn_av_param;
+        gcfg.is_unsigned_act = true;
+        run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
+                        bias_folded, requant_m, requant_shift, gcfg);
+
+        // 2f) Save packed head output O_h directly into bufR[ATTN_O_BASE..]
+        ATTN_SAVE_O:
+        for (uint32_t a = 0; a < N; ++a) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=128
+            for (uint32_t j = 0; j < hb; ++j) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=4
+#pragma HLS PIPELINE II=1
+                bufR[ATTN_O_BASE + a * c_blks + h * hb + j] = bufQ[a * hb + j];
+            }
+        }
+    }
+
+    // 3) Pack V (all heads) from bufR[0..] into bufP for DWConv 3x3 positional encoding
+    ATTN_PACK_V:
+    for (uint32_t a = 0; a < N; ++a) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=128
+        for (uint32_t h = 0; h < nh; ++h) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=2
+            for (uint32_t j = 0; j < hb; ++j) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=4
+#pragma HLS PIPELINE II=1
+                bufP[a * c_blks + h * hb + j] = bufR[a * nwq + h * sw_w + 2u * kb + j];
+            }
+        }
+    }
+
+    // 4) Positional encoding PE(V) via shared spatial_ops_engine (Linear DWConv 3x3)
+    SpatialOpCfg pcfg;
+    pcfg.mode          = SPATIAL_DWCONV3X3;
+    pcfg.epi_mode      = EPI_LINEAR_INT8;
+    pcfg.in_h          = d.in_h;
+    pcfg.in_w          = d.in_w;
+    pcfg.channels      = static_cast<uint16_t>(ch);
+    pcfg.weight_offset = d.weight_off;
+    pcfg.param_offset  = d.param_off;
+    pcfg.in_zp         = d.in_zp;
+    pcfg.out_zp        = d.out_zp;
+    run_spatial_engine(bufP, bufR, bufQ, weights_dw, bias_folded, requant_m, requant_shift, pcfg);
+
+    // 5) Saturating residual add: out = sat_add(O, PE(V)), then store to DDR
+    const uint32_t total_o_words = N * c_blks;
+    ATTN_ADD_PE:
+    for (uint32_t i = 0; i < total_o_words; ++i) {
+#pragma HLS LOOP_TRIPCOUNT min=400 max=1024
+#pragma HLS PIPELINE II=1
+        const word128_t wo  = bufR[ATTN_O_BASE + i];
+        const word128_t wpe = bufQ[i];
+        word128_t wsum = make_zero_word128();
+        for (int l = 0; l < GEMM_IC_LANES; ++l) {
+#pragma HLS UNROLL
+            set_lane_i8(wsum, l, epilogue_clamp_i8(
+                static_cast<int32_t>(get_lane_i8(wo, l)) +
+                static_cast<int32_t>(get_lane_i8(wpe, l))));
+        }
+        bufQ[i] = wsum;
+    }
+
+    store_tensor_slice(act_ddr, d.out_off, bufQ, N, d.dst_pitch_w, d.dst_ch_off_w, c_blks);
+}
