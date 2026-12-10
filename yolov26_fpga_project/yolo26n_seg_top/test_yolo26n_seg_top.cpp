@@ -352,7 +352,7 @@ int main() {
             int8_t w = get_lane_i8((oc & 1) ? get_hi128(beat) : get_lo128(beat), ic % 16);
             acc += static_cast<int32_t>(a) * w;
         }
-        int32_t idx = std::max(0, std::min(1023, ref_requant(acc, bias_folded[112 + oc], requant_m[112 + oc], requant_shift[112 + oc]) + 512));
+        int32_t idx = std::max(0, std::min(1023, ref_requant(acc, bias_folded[112 + ph * 16 + oc], requant_m[112 + ph * 16 + oc], requant_shift[112 + ph * 16 + oc]) + 512));
         set_lane_i8(ref4[(2 * y + ph / 2) * 16 + (2 * x + ph % 2)], oc, silu_luts[idx]);
     }
     ok &= check_words("Op4 DECONV2X2 (4-phase)", &act_ddr[OFF_DECONV_OUT], ref4);

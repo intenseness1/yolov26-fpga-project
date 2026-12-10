@@ -278,7 +278,13 @@ def main():
     parser.add_argument("--size", type=int, default=320)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "exported_int8")
+    parser.add_argument("--bundle-dir", type=Path, default=Path(__file__).resolve().parent / "yolo_top_bundle")
+    parser.add_argument("--pack-only", action="store_true", help="Skip calibration and only pack yolo_top_bundle from --output")
     args = parser.parse_args()
+
+    if args.pack_only:
+        pack_yolo_top_bundle(args.output, args.bundle_dir)
+        return
 
     image_paths = collect_image_paths(args.calib_images)
     model, ckpt_sha = load_model(args.checkpoint, args.threads)
@@ -467,6 +473,468 @@ def main():
     print(f"  weights_1x1_ddr.bin : {weight_offset_256 * 32:,} bytes ({weight_offset_256:,} x 256-bit words)")
     print(f"  weights_3x3.bin     : {weight_3x3_offset_bytes:,} bytes")
     print(f"  param channels      : {param_offset:,} | SiLU LUTs: {len(silu_luts)}")
+
+    pack_yolo_top_bundle(out_dir, args.bundle_dir)
+
+
+# ============================================================================
+# Unified yolo26n_seg_top DDR Bundle & Full L0-L23 Descriptor Schedule Packer
+# ============================================================================
+
+_OP_CONV3X3     = 0
+_OP_CONV1X1     = 1
+_OP_DECONV2X2   = 2
+_OP_SPPF_POOL   = 3
+_OP_DWCONV3X3   = 4
+_OP_UPSAMPLE_2X = 5
+_OP_UPSAMPLE_4X = 6
+_OP_ELEM_ADD    = 7
+_OP_PSABLOCK    = 8
+_OP_CONCAT_COPY = 9
+
+_EPI_MAP = {
+    "EPI_LINEAR_INT8": 0,
+    "EPI_SILU_INT8":   1,
+    "EPI_HEAD_FX16":   2,
+    "EPI_RAW_INT32":   3,
+}
+
+_YOLO_FLAG_RES_ADD = 0x01
+_YOLO_OP_U32_WORDS = 18
+_GEMM_BEATS_PER_BLK = 8
+_ATTN_EXP_SIZE = 512
+
+
+def _ceil_blks16(ch: int) -> int:
+    return (ch + 15) // 16
+
+
+def _quant_mul_shift(real_mult: float):
+    if real_mult <= 0.0:
+        return 0, 0
+    shift = 0
+    val = real_mult
+    while val < 32768.0 and shift < 31:
+        val *= 2.0
+        shift += 1
+    while val >= 65536.0 and shift > 0:
+        val /= 2.0
+        shift -= 1
+    return max(1, min(65535, int(round(val)))), shift
+
+
+def _pack_conv3x3_weights(raw_w: np.ndarray, oc: int, ic: int) -> bytes:
+    w4 = raw_w.reshape(oc, ic, 9)
+    ic_blks, oc_tiles = _ceil_blks16(ic), _ceil_blks16(oc)
+    padded = np.zeros((oc_tiles * 16, ic_blks * 16, 9), dtype=np.int8)
+    padded[:oc, :ic, :] = w4
+    out = bytearray(oc_tiles * 9 * ic_blks * _GEMM_BEATS_PER_BLK * 32)
+    pos = 0
+    for ot in range(oc_tiles):
+        for tap in range(9):
+            for ib in range(ic_blks):
+                for pair in range(_GEMM_BEATS_PER_BLK):
+                    oc0 = ot * 16 + pair * 2
+                    out[pos:pos + 16] = padded[oc0, ib * 16:(ib + 1) * 16, tap].tobytes()
+                    out[pos + 16:pos + 32] = padded[oc0 + 1, ib * 16:(ib + 1) * 16, tap].tobytes()
+                    pos += 32
+    return bytes(out)
+
+
+def _pack_dwconv_weights(raw_w: np.ndarray, ch: int) -> bytes:
+    w = raw_w.reshape(ch, 9)
+    c_blks = _ceil_blks16(ch)
+    padded = np.zeros((c_blks * 16, 9), dtype=np.int8)
+    padded[:ch, :] = w
+    out = bytearray(c_blks * 9 * 16)
+    pos = 0
+    for cb in range(c_blks):
+        for tap in range(9):
+            out[pos:pos + 16] = padded[cb * 16:(cb + 1) * 16, tap].tobytes()
+            pos += 16
+    return bytes(out)
+
+
+def _make_res_lut(src_scale: float, src_zp: int, dst_scale: float, dst_zp_add: int = 0) -> np.ndarray:
+    q = np.arange(-128, 128, dtype=np.float64)
+    vals = np.round((q - float(src_zp)) * (src_scale / max(dst_scale, 1e-12))) + float(dst_zp_add)
+    return np.clip(vals, -32768, 32767).astype(np.int16)
+
+
+def _pack_op_desc(
+    op, epi_mode=1, stride=1, flags=0,
+    in_h=0, in_w=0, out_h=0, out_w=0, ic=0, oc=0,
+    in_zp=0, out_zp=0, src_pitch_w=0, dst_pitch_w=0, dst_ch_off_w=0,
+    in_a_off=0, in_b_off=0, out_off=0,
+    weight_off=0, param_off=0, silu_lut_off=0, res_lut_off=0,
+    attn_nh=0, attn_kd=0, attn_hd=0,
+    attn_sm_param=0, attn_exp_off=0, attn_av_param=0,
+):
+    w = [0] * _YOLO_OP_U32_WORDS
+    w[0] = (op & 0xFF) | ((epi_mode & 0xFF) << 8) | ((stride & 0xFF) << 16) | ((flags & 0xFF) << 24)
+    w[1] = (in_h & 0xFFFF) | ((in_w & 0xFFFF) << 16)
+    w[2] = (out_h & 0xFFFF) | ((out_w & 0xFFFF) << 16)
+    w[3] = (ic & 0xFFFF) | ((oc & 0xFFFF) << 16)
+    w[4] = (in_zp & 0xFF) | ((out_zp & 0xFF) << 8) | ((dst_ch_off_w & 0xFFFF) << 16)
+    w[5] = (src_pitch_w & 0xFFFF) | ((dst_pitch_w & 0xFFFF) << 16)
+    w[6] = in_a_off & 0xFFFFFFFF
+    w[7] = in_b_off & 0xFFFFFFFF
+    w[8] = out_off & 0xFFFFFFFF
+    w[9] = weight_off & 0xFFFFFFFF
+    w[10] = param_off & 0xFFFFFFFF
+    w[11] = silu_lut_off & 0xFFFFFFFF
+    w[12] = res_lut_off & 0xFFFFFFFF
+    w[13] = (attn_nh & 0xFFFF) | ((attn_kd & 0xFFFF) << 16)
+    w[14] = attn_hd & 0xFFFF
+    w[15] = attn_sm_param & 0xFFFFFFFF
+    w[16] = attn_exp_off & 0xFFFFFFFF
+    w[17] = attn_av_param & 0xFFFFFFFF
+    return w
+
+
+def pack_yolo_top_bundle(src_dir: Path, dst_dir: Path):
+    """Packs exported_int8/ binaries into the unified yolo26n_seg_top DDR bundle + ops_u32.bin."""
+    manifest = json.loads((src_dir / "manifest.json").read_text())
+    by_name = {l["name"]: l for l in manifest["layers"]}
+
+    w1_bytes = bytearray((src_dir / "weights_1x1_ddr.bin").read_bytes())
+    w3_raw = np.fromfile(src_dir / "weights_3x3.bin", dtype=np.int8)
+    bias = np.fromfile(src_dir / "bias_folded.bin", dtype=np.int32).tolist()
+    req_m = np.fromfile(src_dir / "requant_m.bin", dtype=np.uint16).tolist()
+    req_sh = np.fromfile(src_dir / "requant_shift.bin", dtype=np.uint8).tolist()
+    silu_luts = (src_dir / "silu_luts.bin").read_bytes()
+    res_luts = []
+
+    w256_off_map, wdw_off_map = {}, {}
+    wdw_bytes = bytearray()
+    for l in manifest["layers"]:
+        name = l["name"]
+        if l["engine"] == "conv_3x3":
+            off_b, n_b = l["weight_offset_bytes"], l["weight_num_bytes"]
+            w256_off_map[name] = len(w1_bytes) // 32
+            w1_bytes.extend(_pack_conv3x3_weights(w3_raw[off_b:off_b + n_b], l["oc"], l["ic"]))
+        elif l["engine"] == "dwconv":
+            off_b, n_b = l["weight_offset_bytes"], l["weight_num_bytes"]
+            wdw_off_map[name] = len(wdw_bytes) // 16
+            wdw_bytes.extend(_pack_dwconv_weights(w3_raw[off_b:off_b + n_b], l["ic"]))
+
+    def add_res_lut(src_scale: float, src_zp: int, dst_scale: float, dst_zp_add: int = 0) -> int:
+        off = len(res_luts)
+        res_luts.extend(_make_res_lut(src_scale, src_zp, dst_scale, dst_zp_add).tolist())
+        return off
+
+    exp_off = len(req_m)
+    for i in range(_ATTN_EXP_SIZE):
+        req_m.append(int(round(65535.0 * math.exp(-i / 32.0))))
+        req_sh.append(0)
+        bias.append(0)
+
+    def add_attn_params(qkv_name: str, proj_name: str, kd: int, hd: int):
+        qkv_s = by_name[qkv_name]["out_scale"]
+        proj_s = by_name[proj_name]["in_scale"]
+        sm_m, sm_sh = _quant_mul_shift((qkv_s * qkv_s / math.sqrt(float(kd))) * 32.0)
+        sm_idx = len(req_m)
+        req_m.append(sm_m); req_sh.append(sm_sh); bias.append(0)
+        av_m, av_sh = _quant_mul_shift(qkv_s / (255.0 * max(proj_s, 1e-12)))
+        av_idx = len(req_m)
+        for _ in range(hd):
+            req_m.append(av_m); req_sh.append(av_sh); bias.append(0)
+        return sm_idx, av_idx
+
+    cursor = [0]
+
+    def alloc(h: int, w: int, ch: int, fx16: bool = False) -> int:
+        off = cursor[0]
+        cursor[0] += h * w * _ceil_blks16(ch) * (2 if fx16 else 1)
+        return off
+
+    ops = []
+    t_in = alloc(320, 320, 3)
+    zero_off = alloc(80, 80, 16)
+
+    def emit_layer(name: str, in_off: int, out_off: int,
+                   src_pitch_w=0, dst_pitch_w=0, dst_ch_off_w=0,
+                   res_off=0, res_lut_off=-1, out_zp_override=None):
+        l = by_name[name]
+        epi = _EPI_MAP[l["epi_enum"]]
+        silu_off = (l["silu_lut_idx"] * 1024) if l["silu_lut_idx"] >= 0 else 0
+        flags = _YOLO_FLAG_RES_ADD if res_lut_off >= 0 else 0
+        ozp = l["out_zp"] if out_zp_override is None else out_zp_override
+        if l["engine"] == "conv_3x3":
+            ops.append(_pack_op_desc(
+                _OP_CONV3X3, epi_mode=epi, stride=l["stride"][0], flags=0,
+                in_h=l["in_h"], in_w=l["in_w"], out_h=l["out_h"], out_w=l["out_w"],
+                ic=l["ic"], oc=l["oc"], in_zp=l["in_zp"], out_zp=ozp,
+                src_pitch_w=src_pitch_w, dst_pitch_w=dst_pitch_w, dst_ch_off_w=dst_ch_off_w,
+                in_a_off=in_off, out_off=out_off,
+                weight_off=w256_off_map[name], param_off=l["param_offset"], silu_lut_off=silu_off,
+            ))
+        elif l["engine"] == "gemm_1x1":
+            op_code = _OP_DECONV2X2 if l["mode_enum"] == "MODE_DECONV2X2" else _OP_CONV1X1
+            ops.append(_pack_op_desc(
+                op_code, epi_mode=epi, stride=1, flags=flags,
+                in_h=l["in_h"], in_w=l["in_w"], out_h=l["out_h"], out_w=l["out_w"],
+                ic=l["ic"], oc=l["oc"], in_zp=l["in_zp"], out_zp=ozp,
+                src_pitch_w=src_pitch_w, dst_pitch_w=dst_pitch_w, dst_ch_off_w=dst_ch_off_w,
+                in_a_off=in_off, in_b_off=res_off, out_off=out_off,
+                weight_off=l["weight_offset_256"], param_off=l["param_offset"],
+                silu_lut_off=silu_off, res_lut_off=max(0, res_lut_off),
+            ))
+        elif l["engine"] == "dwconv":
+            ops.append(_pack_op_desc(
+                _OP_DWCONV3X3, epi_mode=epi, stride=1, flags=0,
+                in_h=l["in_h"], in_w=l["in_w"], out_h=l["out_h"], out_w=l["out_w"],
+                ic=l["ic"], oc=l["oc"], in_zp=l["in_zp"], out_zp=ozp,
+                src_pitch_w=src_pitch_w, dst_pitch_w=dst_pitch_w, dst_ch_off_w=dst_ch_off_w,
+                in_a_off=in_off, out_off=out_off,
+                weight_off=wdw_off_map[name], param_off=l["param_offset"], silu_lut_off=silu_off,
+            ))
+
+    def emit_elem_add(h, w, ch, a_off, b_off, out_off, b_scale, b_zp, a_scale, dst_pitch_w=0, dst_ch_off_w=0):
+        rlut = add_res_lut(b_scale, b_zp, a_scale)
+        ops.append(_pack_op_desc(
+            _OP_ELEM_ADD, epi_mode=0, in_h=h, in_w=w, out_h=h, out_w=w, ic=ch, oc=ch,
+            dst_pitch_w=dst_pitch_w, dst_ch_off_w=dst_ch_off_w,
+            in_a_off=a_off, in_b_off=b_off, out_off=out_off, res_lut_off=rlut,
+        ))
+
+    def emit_concat(h, w, ch, src_off, dst_off, src_pitch_w, dst_pitch_w, dst_ch_off_w):
+        ops.append(_pack_op_desc(
+            _OP_CONCAT_COPY, in_h=h, in_w=w, out_h=h, out_w=w, ic=ch, oc=ch,
+            src_pitch_w=src_pitch_w, dst_pitch_w=dst_pitch_w, dst_ch_off_w=dst_ch_off_w,
+            in_a_off=src_off, out_off=dst_off,
+        ))
+
+    def emit_requant_copy(h, w, ch, src_off, dst_off, src_scale, src_zp, dst_scale, dst_zp,
+                          src_pitch_w=0, dst_pitch_w=0, dst_ch_off_w=0):
+        if abs(src_scale - dst_scale) <= 1e-7 * max(src_scale, 1.0) and src_zp == dst_zp:
+            emit_concat(h, w, ch, src_off, dst_off, src_pitch_w, dst_pitch_w, dst_ch_off_w)
+            return
+        total_blks = _ceil_blks16(ch)
+        max_chunk_blks = max(1, 6400 // (h * w))
+        eff_src_pitch = src_pitch_w if src_pitch_w != 0 else total_blks
+        rlut = add_res_lut(src_scale, src_zp, dst_scale, dst_zp_add=dst_zp)
+        for blk_start in range(0, total_blks, max_chunk_blks):
+            c_blks = min(max_chunk_blks, total_blks - blk_start)
+            c_ch = c_blks * 16
+            dense_src = src_off + blk_start
+            if eff_src_pitch != c_blks:
+                dense_src = alloc(h, w, c_ch)
+                emit_concat(h, w, c_ch, src_off + blk_start, dense_src, eff_src_pitch, c_blks, 0)
+            ops.append(_pack_op_desc(
+                _OP_ELEM_ADD, epi_mode=0, in_h=h, in_w=w, out_h=h, out_w=w, ic=c_ch, oc=c_ch,
+                dst_pitch_w=dst_pitch_w, dst_ch_off_w=dst_ch_off_w + blk_start,
+                in_a_off=zero_off, in_b_off=dense_src, out_off=dst_off, res_lut_off=rlut,
+            ))
+
+    def emit_bottleneck(prefix, in_off, in_scale, in_zp, add=True):
+        c1, c2 = by_name[f"{prefix}.cv1"], by_name[f"{prefix}.cv2"]
+        h, w = c1["in_h"], c1["in_w"]
+        c1_in = in_off
+        if abs(in_scale - c1["in_scale"]) > 1e-7 or in_zp != c1["in_zp"]:
+            c1_in = alloc(h, w, c1["ic"])
+            emit_requant_copy(h, w, c1["ic"], in_off, c1_in, in_scale, in_zp, c1["in_scale"], c1["in_zp"])
+        hid_off, out_off = alloc(h, w, c1["oc"]), alloc(h, w, c2["oc"])
+        emit_layer(f"{prefix}.cv1", c1_in, hid_off)
+        emit_layer(f"{prefix}.cv2", hid_off, out_off)
+        if add:
+            sum_off = alloc(h, w, c2["oc"])
+            emit_elem_add(h, w, c2["oc"], out_off, in_off, sum_off, in_scale, in_zp, c2["out_scale"])
+            return sum_off, c2["out_scale"], c2["out_zp"]
+        return out_off, c2["out_scale"], c2["out_zp"]
+
+    def emit_psablock(prefix, x_off, x_scale, x_zp):
+        qkv_name, pe_name = f"{prefix}.attn.qkv", f"{prefix}.attn.pe"
+        proj_name, ffn0_name, ffn1_name = f"{prefix}.attn.proj", f"{prefix}.ffn.0", f"{prefix}.ffn.1"
+        qkv, pe, proj, ffn0, ffn1 = by_name[qkv_name], by_name[pe_name], by_name[proj_name], by_name[ffn0_name], by_name[ffn1_name]
+        h, w, ch = qkv["in_h"], qkv["in_w"], qkv["ic"]
+        nh = max(1, ch // 64); hd = ch // nh; kd = hd // 2
+
+        qkv_in = x_off
+        if abs(x_scale - qkv["in_scale"]) > 1e-7 or x_zp != qkv["in_zp"]:
+            qkv_in = alloc(h, w, ch)
+            emit_requant_copy(h, w, ch, x_off, qkv_in, x_scale, x_zp, qkv["in_scale"], qkv["in_zp"])
+        qkv_off = alloc(h, w, qkv["oc"])
+        emit_layer(qkv_name, qkv_in, qkv_off, out_zp_override=0)
+
+        pe_p_base = pe["param_offset"]
+        pe_w_sum = w3_raw[pe["weight_offset_bytes"]:pe["weight_offset_bytes"] + pe["weight_num_bytes"]].reshape(ch, 9).astype(np.int64).sum(axis=1)
+        pe_scale_ratio = pe["out_scale"] / max(proj["in_scale"], 1e-12)
+        pe_param_new = len(bias)
+        for c in range(ch):
+            real_m = (float(req_m[pe_p_base + c]) / (2.0 ** int(req_sh[pe_p_base + c]))) * pe_scale_ratio
+            nm, nsh = _quant_mul_shift(real_m)
+            bias.append(int(bias[pe_p_base + c]) + int(pe["in_zp"]) * int(pe_w_sum[c]))
+            req_m.append(nm); req_sh.append(nsh)
+
+        sm_idx, av_idx = add_attn_params(qkv_name, proj_name, kd, hd)
+        attn_out_off = alloc(h, w, ch)
+        ops.append(_pack_op_desc(
+            _OP_PSABLOCK, epi_mode=0, in_h=h, in_w=w, out_h=h, out_w=w, ic=qkv["oc"], oc=ch,
+            in_zp=0, out_zp=proj["in_zp"], in_a_off=qkv_off, out_off=attn_out_off,
+            weight_off=wdw_off_map[pe_name], param_off=pe_param_new,
+            attn_nh=nh, attn_kd=kd, attn_hd=hd,
+            attn_sm_param=sm_idx, attn_exp_off=exp_off, attn_av_param=av_idx,
+        ))
+        x2_off = alloc(h, w, ch)
+        emit_layer(proj_name, attn_out_off, x2_off, res_off=x_off, res_lut_off=add_res_lut(x_scale, x_zp, proj["out_scale"]))
+        ffn_in = alloc(h, w, ch)
+        emit_requant_copy(h, w, ch, x2_off, ffn_in, proj["out_scale"], proj["out_zp"], ffn0["in_scale"], ffn0["in_zp"])
+        ffn_hid = alloc(h, w, ffn0["oc"])
+        emit_layer(ffn0_name, ffn_in, ffn_hid)
+        x3_off = alloc(h, w, ch)
+        emit_layer(ffn1_name, ffn_hid, x3_off, res_off=x2_off, res_lut_off=add_res_lut(proj["out_scale"], proj["out_zp"], ffn1["out_scale"]))
+        return x3_off, ffn1["out_scale"], ffn1["out_zp"]
+
+    def emit_c3k2(layer_idx: int, in_off: int, kind: str):
+        cv1, cv2 = by_name[f"model.{layer_idx}.cv1"], by_name[f"model.{layer_idx}.cv2"]
+        h, w, ch = cv1["in_h"], cv1["in_w"], cv1["oc"] // 2
+        w_ch, w_cat = _ceil_blks16(ch), _ceil_blks16(cv2["ic"])
+        cv1_tmp, cat_off, b_off = alloc(h, w, 2 * ch), alloc(h, w, cv2["ic"]), alloc(h, w, ch)
+        emit_layer(f"model.{layer_idx}.cv1", in_off, cv1_tmp)
+        emit_requant_copy(h, w, ch, cv1_tmp,        cat_off, cv1["out_scale"], cv1["out_zp"], cv2["in_scale"], cv2["in_zp"], src_pitch_w=2 * w_ch, dst_pitch_w=w_cat, dst_ch_off_w=0)
+        emit_requant_copy(h, w, ch, cv1_tmp + w_ch, cat_off, cv1["out_scale"], cv1["out_zp"], cv2["in_scale"], cv2["in_zp"], src_pitch_w=2 * w_ch, dst_pitch_w=w_cat, dst_ch_off_w=w_ch)
+        emit_concat(h, w, ch, cv1_tmp + w_ch, b_off, src_pitch_w=2 * w_ch, dst_pitch_w=w_ch, dst_ch_off_w=0)
+
+        if kind == "bottleneck":
+            y_off, y_s, y_zp = emit_bottleneck(f"model.{layer_idx}.m.0", b_off, cv1["out_scale"], cv1["out_zp"], add=True)
+        elif kind == "c3k":
+            k1, k2, k3 = by_name[f"model.{layer_idx}.m.0.cv1"], by_name[f"model.{layer_idx}.m.0.cv2"], by_name[f"model.{layer_idx}.m.0.cv3"]
+            hc, w_hc = k1["oc"], _ceil_blks16(k1["oc"])
+            c3k_cat, k1_off, k2_off = alloc(h, w, ch), alloc(h, w, hc), alloc(h, w, hc)
+            emit_layer(f"model.{layer_idx}.m.0.cv1", b_off, k1_off)
+            emit_layer(f"model.{layer_idx}.m.0.cv2", b_off, k2_off)
+            m0_off, m0_s, m0_zp = emit_bottleneck(f"model.{layer_idx}.m.0.m.0", k1_off, k1["out_scale"], k1["out_zp"], add=True)
+            m1_off, m1_s, m1_zp = emit_bottleneck(f"model.{layer_idx}.m.0.m.1", m0_off, m0_s, m0_zp, add=True)
+            emit_requant_copy(h, w, hc, m1_off, c3k_cat, m1_s, m1_zp, k3["in_scale"], k3["in_zp"], dst_pitch_w=w_ch, dst_ch_off_w=0)
+            emit_requant_copy(h, w, hc, k2_off, c3k_cat, k2["out_scale"], k2["out_zp"], k3["in_scale"], k3["in_zp"], dst_pitch_w=w_ch, dst_ch_off_w=w_hc)
+            y_off = alloc(h, w, ch)
+            emit_layer(f"model.{layer_idx}.m.0.cv3", c3k_cat, y_off)
+            y_s, y_zp = k3["out_scale"], k3["out_zp"]
+        else:
+            bn_off, bn_s, bn_zp = emit_bottleneck(f"model.{layer_idx}.m.0.0", b_off, cv1["out_scale"], cv1["out_zp"], add=True)
+            y_off, y_s, y_zp = emit_psablock(f"model.{layer_idx}.m.0.1", bn_off, bn_s, bn_zp)
+
+        emit_requant_copy(h, w, ch, y_off, cat_off, y_s, y_zp, cv2["in_scale"], cv2["in_zp"], dst_pitch_w=w_cat, dst_ch_off_w=2 * w_ch)
+        out_off = alloc(h, w, cv2["oc"])
+        emit_layer(f"model.{layer_idx}.cv2", cat_off, out_off)
+        return out_off, cv2["out_scale"], cv2["out_zp"]
+
+    # Backbone L0-L8
+    t0 = alloc(160, 160, 16); emit_layer("model.0", t_in, t0)
+    t1 = alloc(80, 80, 32);   emit_layer("model.1", t0, t1)
+    t2, _, _ = emit_c3k2(2, t1, "bottleneck")
+    t3 = alloc(40, 40, 64);   emit_layer("model.3", t2, t3)
+    t4, s4, zp4 = emit_c3k2(4, t3, "bottleneck")
+    t5 = alloc(20, 20, 128);  emit_layer("model.5", t4, t5)
+    t6, s6, zp6 = emit_c3k2(6, t5, "c3k")
+    t7 = alloc(10, 10, 256);  emit_layer("model.7", t6, t7)
+    t8, s8, zp8 = emit_c3k2(8, t7, "c3k")
+
+    # L9 SPPF & L10 C2PSA
+    t9_cv1 = alloc(10, 10, 128); emit_layer("model.9.cv1", t8, t9_cv1)
+    t9_cat = alloc(10, 10, 512)
+    ops.append(_pack_op_desc(_OP_SPPF_POOL, in_h=10, in_w=10, out_h=10, out_w=10, ic=128, oc=512, in_a_off=t9_cv1, out_off=t9_cat))
+    t9 = alloc(10, 10, 256); l9_cv2 = by_name["model.9.cv2"]
+    emit_layer("model.9.cv2", t9_cat, t9, res_off=t8, res_lut_off=add_res_lut(s8, zp8, l9_cv2["out_scale"]))
+
+    l10_cv1, l10_cv2 = by_name["model.10.cv1"], by_name["model.10.cv2"]
+    t10_in = alloc(10, 10, 256)
+    emit_requant_copy(10, 10, 256, t9, t10_in, l9_cv2["out_scale"], l9_cv2["out_zp"], l10_cv1["in_scale"], l10_cv1["in_zp"])
+    t10_cv1, t10_b = alloc(10, 10, 256), alloc(10, 10, 128)
+    emit_layer("model.10.cv1", t10_in, t10_cv1)
+    emit_concat(10, 10, 128, t10_cv1 + 8, t10_b, src_pitch_w=16, dst_pitch_w=8, dst_ch_off_w=0)
+    t10_psa, psa_s, psa_zp = emit_psablock("model.10.m.0", t10_b, l10_cv1["out_scale"], l10_cv1["out_zp"])
+    t10_cat = alloc(10, 10, 256)
+    emit_requant_copy(10, 10, 128, t10_cv1, t10_cat, l10_cv1["out_scale"], l10_cv1["out_zp"], l10_cv2["in_scale"], l10_cv2["in_zp"], src_pitch_w=16, dst_pitch_w=16, dst_ch_off_w=0)
+    emit_requant_copy(10, 10, 128, t10_psa, t10_cat, psa_s, psa_zp, l10_cv2["in_scale"], l10_cv2["in_zp"], dst_pitch_w=16, dst_ch_off_w=8)
+    t10 = alloc(10, 10, 256); emit_layer("model.10.cv2", t10_cat, t10)
+    s10, zp10 = l10_cv2["out_scale"], l10_cv2["out_zp"]
+
+    # FPN/PAN Neck L11-L22
+    t11 = alloc(20, 20, 256); ops.append(_pack_op_desc(_OP_UPSAMPLE_2X, in_h=10, in_w=10, out_h=20, out_w=20, ic=256, oc=256, in_a_off=t10, out_off=t11))
+    l13_cv1 = by_name["model.13.cv1"]; t12 = alloc(20, 20, 384)
+    emit_requant_copy(20, 20, 256, t11, t12, s10, zp10, l13_cv1["in_scale"], l13_cv1["in_zp"], dst_pitch_w=24, dst_ch_off_w=0)
+    emit_requant_copy(20, 20, 128, t6,  t12, s6,  zp6,  l13_cv1["in_scale"], l13_cv1["in_zp"], dst_pitch_w=24, dst_ch_off_w=16)
+    t13, s13, zp13 = emit_c3k2(13, t12, "c3k")
+
+    t14 = alloc(40, 40, 128); ops.append(_pack_op_desc(_OP_UPSAMPLE_2X, in_h=20, in_w=20, out_h=40, out_w=40, ic=128, oc=128, in_a_off=t13, out_off=t14))
+    l16_cv1 = by_name["model.16.cv1"]; t15 = alloc(40, 40, 256)
+    emit_requant_copy(40, 40, 128, t14, t15, s13, zp13, l16_cv1["in_scale"], l16_cv1["in_zp"], dst_pitch_w=16, dst_ch_off_w=0)
+    emit_requant_copy(40, 40, 128, t4,  t15, s4,  zp4,  l16_cv1["in_scale"], l16_cv1["in_zp"], dst_pitch_w=16, dst_ch_off_w=8)
+    p3_off, p3_s, p3_zp = emit_c3k2(16, t15, "c3k")
+
+    t17 = alloc(20, 20, 64); emit_layer("model.17", p3_off, t17); l17 = by_name["model.17"]
+    l19_cv1 = by_name["model.19.cv1"]; t18 = alloc(20, 20, 192)
+    emit_requant_copy(20, 20, 64,  t17, t18, l17["out_scale"], l17["out_zp"], l19_cv1["in_scale"], l19_cv1["in_zp"], dst_pitch_w=12, dst_ch_off_w=0)
+    emit_requant_copy(20, 20, 128, t13, t18, s13, zp13,                        l19_cv1["in_scale"], l19_cv1["in_zp"], dst_pitch_w=12, dst_ch_off_w=4)
+    p4_off, p4_s, p4_zp = emit_c3k2(19, t18, "c3k")
+
+    t20 = alloc(10, 10, 128); emit_layer("model.20", p4_off, t20); l20 = by_name["model.20"]
+    l22_cv1 = by_name["model.22.cv1"]; t21 = alloc(10, 10, 384)
+    emit_requant_copy(10, 10, 128, t20, t21, l20["out_scale"], l20["out_zp"], l22_cv1["in_scale"], l22_cv1["in_zp"], dst_pitch_w=24, dst_ch_off_w=0)
+    emit_requant_copy(10, 10, 256, t10, t21, s10, zp10,                        l22_cv1["in_scale"], l22_cv1["in_zp"], dst_pitch_w=24, dst_ch_off_w=8)
+    p5_off, p5_s, p5_zp = emit_c3k2(22, t21, "attn")
+
+    # L23 Segment26 Heads & Proto26
+    outputs = {}
+    for idx, f_off, dim, ch in [(0, p3_off, 40, 64), (1, p4_off, 20, 128), (2, p5_off, 10, 256)]:
+        b0 = alloc(dim, dim, 16); emit_layer(f"model.23.one2one_cv2.{idx}.0", f_off, b0)
+        b1 = alloc(dim, dim, 16); emit_layer(f"model.23.one2one_cv2.{idx}.1", b0, b1)
+        b2 = alloc(dim, dim, 4, fx16=True); emit_layer(f"model.23.one2one_cv2.{idx}.2", b1, b2)
+        outputs[f"box_p{idx + 3}"] = {"off": b2, "h": dim, "w": dim, "ch": 4, "fx16": True}
+
+        c0 = alloc(dim, dim, ch); emit_layer(f"model.23.one2one_cv3.{idx}.0.0", f_off, c0)
+        c1 = alloc(dim, dim, 80); emit_layer(f"model.23.one2one_cv3.{idx}.0.1", c0, c1)
+        c2 = alloc(dim, dim, 80); emit_layer(f"model.23.one2one_cv3.{idx}.1.0", c1, c2)
+        c3 = alloc(dim, dim, 80); emit_layer(f"model.23.one2one_cv3.{idx}.1.1", c2, c3)
+        c4 = alloc(dim, dim, 80, fx16=True); emit_layer(f"model.23.one2one_cv3.{idx}.2", c3, c4)
+        outputs[f"cls_p{idx + 3}"] = {"off": c4, "h": dim, "w": dim, "ch": 80, "fx16": True}
+
+        m0 = alloc(dim, dim, 32); emit_layer(f"model.23.one2one_cv4.{idx}.0", f_off, m0)
+        m1 = alloc(dim, dim, 32); emit_layer(f"model.23.one2one_cv4.{idx}.1", m0, m1)
+        m2 = alloc(dim, dim, 32, fx16=True); emit_layer(f"model.23.one2one_cv4.{idx}.2", m1, m2)
+        outputs[f"coeff_p{idx + 3}"] = {"off": m2, "h": dim, "w": dim, "ch": 32, "fx16": True}
+
+    pr4_ref = alloc(20, 20, 64); emit_layer("model.23.proto.feat_refine.0", p4_off, pr4_ref)
+    pr4_up  = alloc(40, 40, 64); ops.append(_pack_op_desc(_OP_UPSAMPLE_2X, in_h=20, in_w=20, out_h=40, out_w=40, ic=64, oc=64, in_a_off=pr4_ref, out_off=pr4_up))
+    pr5_ref = alloc(10, 10, 64); emit_layer("model.23.proto.feat_refine.1", p5_off, pr5_ref)
+    pr5_up  = alloc(40, 40, 64); ops.append(_pack_op_desc(_OP_UPSAMPLE_4X, in_h=10, in_w=10, out_h=40, out_w=40, ic=64, oc=64, in_a_off=pr5_ref, out_off=pr5_up))
+    pr_sum1 = alloc(40, 40, 64); l_r0 = by_name["model.23.proto.feat_refine.0"]
+    emit_elem_add(40, 40, 64, p3_off, pr4_up, pr_sum1, l_r0["out_scale"], l_r0["out_zp"], p3_s)
+    pr_sum2 = alloc(40, 40, 64); l_r1 = by_name["model.23.proto.feat_refine.1"]
+    emit_elem_add(40, 40, 64, pr_sum1, pr5_up, pr_sum2, l_r1["out_scale"], l_r1["out_zp"], p3_s)
+    l_pfuse = by_name["model.23.proto.feat_fuse"]; pr_fuse_in = alloc(40, 40, 64)
+    emit_requant_copy(40, 40, 64, pr_sum2, pr_fuse_in, p3_s, p3_zp, l_pfuse["in_scale"], l_pfuse["in_zp"])
+    pr_fuse = alloc(40, 40, 64); emit_layer("model.23.proto.feat_fuse", pr_fuse_in, pr_fuse)
+    pr_cv1  = alloc(40, 40, 64); emit_layer("model.23.proto.cv1", pr_fuse, pr_cv1)
+    pr_dec  = alloc(80, 80, 64); emit_layer("model.23.proto.upsample.phase0", pr_cv1, pr_dec)
+    pr_cv2  = alloc(80, 80, 64); emit_layer("model.23.proto.cv2", pr_dec, pr_cv2)
+    pr_cv3  = alloc(80, 80, 32); emit_layer("model.23.proto.cv3", pr_cv2, pr_cv3)
+    l_pcv3 = by_name["model.23.proto.cv3"]
+    outputs["proto"] = {"off": pr_cv3, "h": 80, "w": 80, "ch": 32, "fx16": False,
+                        "scale": l_pcv3["out_scale"], "zp": l_pcv3["out_zp"]}
+
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    (dst_dir / "weights_256.bin").write_bytes(bytes(w1_bytes))
+    (dst_dir / "weights_dw.bin").write_bytes(bytes(wdw_bytes))
+    np.asarray(bias, dtype=np.int32).tofile(dst_dir / "bias_folded.bin")
+    np.asarray(req_m, dtype=np.uint16).tofile(dst_dir / "requant_m.bin")
+    np.asarray(req_sh, dtype=np.uint8).tofile(dst_dir / "requant_shift.bin")
+    (dst_dir / "silu_luts.bin").write_bytes(silu_luts)
+    np.asarray(res_luts, dtype=np.int16).tofile(dst_dir / "res_luts.bin")
+    np.asarray(ops, dtype=np.uint32).reshape(-1).tofile(dst_dir / "ops_u32.bin")
+    bundle_info = {
+        "num_ops": len(ops), "arena_words": cursor[0],
+        "arena_mb": round(cursor[0] * 16 / (1024 * 1024), 2),
+        "input": {"off": t_in, "h": 320, "w": 320, "ch": 3,
+                  "scale": by_name["model.0"]["in_scale"], "zp": by_name["model.0"]["in_zp"]},
+        "outputs": outputs,
+        "weights_256_bytes": len(w1_bytes), "weights_dw_bytes": len(wdw_bytes),
+        "num_res_luts": len(res_luts) // 256,
+    }
+    (dst_dir / "bundle_manifest.json").write_text(json.dumps(bundle_info, indent=2) + "\n")
+    print(f"Packed yolo_top_bundle ({len(ops)} ops, {bundle_info['arena_mb']} MB arena) -> {dst_dir}")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
 calib_images/
 exported_int8/
+yolo_top_bundle/
 __pycache__/

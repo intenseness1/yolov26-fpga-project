@@ -234,6 +234,7 @@ static void exec_conv1x1_or_deconv(
 #pragma HLS UNROLL off
             cfg.deconv_phase      = phase;
             cfg.weight_offset_256 = d.weight_off + static_cast<uint32_t>(phase) * phase_w_stride;
+            cfg.param_offset      = d.param_off + static_cast<uint32_t>(phase) * d.oc;
             run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
                             bias_folded, requant_m, requant_shift, cfg);
         }
