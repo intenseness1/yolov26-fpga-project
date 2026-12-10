@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+firmware/*.bit.bin
+firmware/*.bit
+firmware/*.xsa
+driver/*.ko
+driver/*.o
+driver/*.mod*
+driver/Module.symvers
+driver/modules.order
+driver/.*.cmd
