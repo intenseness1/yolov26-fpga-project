@@ -81,14 +81,42 @@ struct YoloOpDesc {
     uint32_t attn_av_param;   // Param offset for AV linear requant (hd entries)
 };
 
-constexpr uint8_t YOLO_FLAG_RES_ADD      = 0x01u;
-constexpr uint8_t YOLO_FLAG_UNSIGNED_ACT = 0x02u;
+constexpr uint8_t  YOLO_FLAG_RES_ADD      = 0x01u;
+constexpr uint8_t  YOLO_FLAG_UNSIGNED_ACT = 0x02u;
+constexpr uint32_t YOLO_OP_U32_WORDS      = 18u;
+
+// Packs one YoloOpDesc into 18 uint32_t words for a clean 32-bit AXI parameter bus.
+inline void pack_yolo_op_desc(const YoloOpDesc& d, uint32_t out_w[YOLO_OP_U32_WORDS]) {
+    out_w[0]  = static_cast<uint32_t>(d.op) |
+                (static_cast<uint32_t>(d.epi_mode) << 8) |
+                (static_cast<uint32_t>(d.stride) << 16) |
+                (static_cast<uint32_t>(d.flags) << 24);
+    out_w[1]  = static_cast<uint32_t>(d.in_h) | (static_cast<uint32_t>(d.in_w) << 16);
+    out_w[2]  = static_cast<uint32_t>(d.out_h) | (static_cast<uint32_t>(d.out_w) << 16);
+    out_w[3]  = static_cast<uint32_t>(d.ic) | (static_cast<uint32_t>(d.oc) << 16);
+    out_w[4]  = static_cast<uint32_t>(static_cast<uint8_t>(d.in_zp)) |
+                (static_cast<uint32_t>(static_cast<uint8_t>(d.out_zp)) << 8) |
+                (static_cast<uint32_t>(d.dst_ch_off_w) << 16);
+    out_w[5]  = static_cast<uint32_t>(d.src_pitch_w) | (static_cast<uint32_t>(d.dst_pitch_w) << 16);
+    out_w[6]  = d.in_a_off;
+    out_w[7]  = d.in_b_off;
+    out_w[8]  = d.out_off;
+    out_w[9]  = d.weight_off;
+    out_w[10] = d.param_off;
+    out_w[11] = d.silu_lut_off;
+    out_w[12] = d.res_lut_off;
+    out_w[13] = static_cast<uint32_t>(d.attn_nh) | (static_cast<uint32_t>(d.attn_kd) << 16);
+    out_w[14] = static_cast<uint32_t>(d.attn_hd);
+    out_w[15] = d.attn_sm_param;
+    out_w[16] = d.attn_exp_off;
+    out_w[17] = d.attn_av_param;
+}
 
 // Top-level synthesizable YOLO26n-seg accelerator entry point.
-// Executes `num_ops` descriptors from `ops[]` sequentially on shared on-chip engines.
+// Executes `num_ops` descriptors from `ops_u32[]` (18 uint32_t words/op) sequentially.
 void yolo26n_seg_top(
     word128_t*        act_ddr,        // Unified activation arena (input, skips, scratch, outputs)
-    const YoloOpDesc* ops,            // Layer schedule table in DDR (length = num_ops)
+    const uint32_t*   ops_u32,        // Packed YoloOpDesc table (num_ops * YOLO_OP_U32_WORDS)
     const word256_t*  weights_256,    // Packed 1x1, 3x3, and 2x2-deconv weights
     const word128_t*  weights_dw,     // Packed depthwise 3x3 weights (Seg26.cv3 & Attn.pe)
     const int32_t*    bias_folded,    // Per-channel folded int32 biases

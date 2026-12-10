@@ -325,7 +325,8 @@ static void exec_psablock(
     const uint8_t*    requant_shift,
     const YoloOpDesc& d
 ) {
-#pragma HLS INLINE off
+// Must inline into yolo26n_seg_top so run_gemm_engine and run_spatial_engine share ONE instance!
+#pragma HLS INLINE
     const uint32_t N        = static_cast<uint32_t>(d.in_h) * d.in_w;
     const uint32_t nh       = d.attn_nh;
     const uint32_t kd       = d.attn_kd;
@@ -530,9 +531,52 @@ static void exec_psablock(
 // Part 5: Top-Level Dispatcher, AXI Interfaces & Resource Allocation Pragmas
 // ============================================================================
 
+static YoloOpDesc fetch_op_desc(const uint32_t* ops_u32, uint32_t idx) {
+#pragma HLS INLINE off
+    uint32_t w[YOLO_OP_U32_WORDS];
+#pragma HLS ARRAY_PARTITION variable=w complete dim=1
+    const uint32_t base = idx * YOLO_OP_U32_WORDS;
+    FETCH_OP:
+    for (uint32_t i = 0; i < YOLO_OP_U32_WORDS; ++i) {
+#pragma HLS PIPELINE II=1
+        w[i] = ops_u32[base + i];
+    }
+    YoloOpDesc d;
+    d.op            = static_cast<uint8_t>(w[0] & 0xFFu);
+    d.epi_mode      = static_cast<uint8_t>((w[0] >> 8) & 0xFFu);
+    d.stride        = static_cast<uint8_t>((w[0] >> 16) & 0xFFu);
+    d.flags         = static_cast<uint8_t>((w[0] >> 24) & 0xFFu);
+    d.in_h          = static_cast<uint16_t>(w[1] & 0xFFFFu);
+    d.in_w          = static_cast<uint16_t>((w[1] >> 16) & 0xFFFFu);
+    d.out_h         = static_cast<uint16_t>(w[2] & 0xFFFFu);
+    d.out_w         = static_cast<uint16_t>((w[2] >> 16) & 0xFFFFu);
+    d.ic            = static_cast<uint16_t>(w[3] & 0xFFFFu);
+    d.oc            = static_cast<uint16_t>((w[3] >> 16) & 0xFFFFu);
+    d.in_zp         = static_cast<int8_t>(w[4] & 0xFFu);
+    d.out_zp        = static_cast<int8_t>((w[4] >> 8) & 0xFFu);
+    d.dst_ch_off_w  = static_cast<uint16_t>((w[4] >> 16) & 0xFFFFu);
+    d.src_pitch_w   = static_cast<uint16_t>(w[5] & 0xFFFFu);
+    d.dst_pitch_w   = static_cast<uint16_t>((w[5] >> 16) & 0xFFFFu);
+    d.in_a_off      = w[6];
+    d.in_b_off      = w[7];
+    d.out_off       = w[8];
+    d.weight_off    = w[9];
+    d.param_off     = w[10];
+    d.silu_lut_off  = w[11];
+    d.res_lut_off   = w[12];
+    d.attn_nh       = static_cast<uint16_t>(w[13] & 0xFFFFu);
+    d.attn_kd       = static_cast<uint16_t>((w[13] >> 16) & 0xFFFFu);
+    d.attn_hd       = static_cast<uint16_t>(w[14] & 0xFFFFu);
+    d.attn_pad      = 0u;
+    d.attn_sm_param = w[15];
+    d.attn_exp_off  = w[16];
+    d.attn_av_param = w[17];
+    return d;
+}
+
 void yolo26n_seg_top(
     word128_t*        act_ddr,
-    const YoloOpDesc* ops,
+    const uint32_t*   ops_u32,
     const word256_t*  weights_256,
     const word128_t*  weights_dw,
     const int32_t*    bias_folded,
@@ -542,20 +586,20 @@ void yolo26n_seg_top(
     const int16_t*    res_luts,
     uint32_t          num_ops
 ) {
-    // 3 width-matched AXI4 master bundles (activations/DW, 256-bit dense weights, params/LUTs/ops)
+    // 3 width-matched AXI4 master bundles: 128-bit act/DW, 256-bit dense weights, 32-bit params/LUTs/ops
 #pragma HLS INTERFACE m_axi port=act_ddr       offset=slave bundle=gmem_act
 #pragma HLS INTERFACE m_axi port=weights_dw    offset=slave bundle=gmem_act
 #pragma HLS INTERFACE m_axi port=weights_256   offset=slave bundle=gmem_w256
-#pragma HLS INTERFACE m_axi port=ops           offset=slave bundle=gmem_par
-#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par
-#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par
-#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par
-#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par
-#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par
+#pragma HLS INTERFACE m_axi port=ops_u32       offset=slave bundle=gmem_par max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par max_widen_bitwidth=32
 
     // AXI4-Lite control registers (base addresses + op count + ap_start/ap_done)
 #pragma HLS INTERFACE s_axilite port=act_ddr
-#pragma HLS INTERFACE s_axilite port=ops
+#pragma HLS INTERFACE s_axilite port=ops_u32
 #pragma HLS INTERFACE s_axilite port=weights_256
 #pragma HLS INTERFACE s_axilite port=weights_dw
 #pragma HLS INTERFACE s_axilite port=bias_folded
@@ -585,7 +629,7 @@ void yolo26n_seg_top(
     YOLO_DISPATCH:
     for (uint32_t idx = 0; idx < count; ++idx) {
 #pragma HLS LOOP_TRIPCOUNT min=1 max=200
-        const YoloOpDesc d = ops[idx];
+        const YoloOpDesc d = fetch_op_desc(ops_u32, idx);
 
         if (d.op == OP_CONV3X3) {
             exec_conv3x3(act_ddr, weights_256, bias_folded, requant_m, requant_shift,
