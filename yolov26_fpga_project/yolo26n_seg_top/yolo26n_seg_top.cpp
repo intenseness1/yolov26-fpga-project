@@ -148,3 +148,162 @@ static void run_spatial_engine(
     spatial_ops_engine(in_a, in_b, out_buf, weights_dw, bias_folded, requant_m,
                        requant_shift, local_silu_lut, local_res_lut, cfg);
 }
+
+// ============================================================================
+// Part 3: Dense Conv, Deconv 2x2, SPPF Pool, Spatial Ops & Concat Handlers
+// ============================================================================
+
+static void exec_conv3x3(
+    word128_t*        act_ddr,
+    const word256_t*  weights_256,
+    const int32_t*    bias_folded,
+    const uint16_t*   requant_m,
+    const uint8_t*    requant_shift,
+    const int8_t*     silu_luts,
+    const int16_t*    res_luts,
+    const YoloOpDesc& d
+) {
+#pragma HLS INLINE
+    const uint32_t out_npix = static_cast<uint32_t>(d.out_h) * d.out_w;
+    const uint32_t out_nw   = ceil_blks16(d.oc);
+    const bool     use_res  = (d.flags & YOLO_FLAG_RES_ADD) != 0u;
+
+    load_op_luts(silu_luts, res_luts, d.silu_lut_off, 0u, true, false);
+    if (use_res) {
+        load_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+    }
+
+    Conv3x3Cfg cfg;
+    cfg.in_dim      = d.in_h;
+    cfg.out_dim     = d.out_h;
+    cfg.ic          = d.ic;
+    cfg.oc          = d.oc;
+    cfg.stride      = d.stride;
+    cfg.in_zp       = d.in_zp;
+    cfg.use_res_add = use_res;
+
+    run_conv3x3_engine(act_ddr + d.in_a_off, weights_256 + d.weight_off,
+                       bias_folded + d.param_off, requant_m + d.param_off,
+                       requant_shift + d.param_off, bufQ, cfg);
+
+    store_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+}
+
+static void exec_conv1x1_or_deconv(
+    word128_t*        act_ddr,
+    const word256_t*  weights_256,
+    const int32_t*    bias_folded,
+    const uint16_t*   requant_m,
+    const uint8_t*    requant_shift,
+    const int8_t*     silu_luts,
+    const int16_t*    res_luts,
+    const YoloOpDesc& d
+) {
+#pragma HLS INLINE
+    const uint32_t in_npix  = static_cast<uint32_t>(d.in_h) * d.in_w;
+    const uint32_t out_npix = static_cast<uint32_t>(d.out_h) * d.out_w;
+    const uint32_t in_nw    = ceil_blks16(d.ic);
+    const uint32_t out_nw   = ceil_blks16(d.oc);
+    const bool     use_res  = (d.flags & YOLO_FLAG_RES_ADD) != 0u;
+    const bool     need_sil = (d.epi_mode == EPI_SILU_INT8);
+
+    load_tensor_slice(act_ddr, d.in_a_off, bufP, in_npix, d.src_pitch_w, 0u, in_nw);
+    load_op_luts(silu_luts, res_luts, d.silu_lut_off, d.res_lut_off, need_sil, use_res);
+    if (use_res) {
+        load_tensor_slice(act_ddr, d.in_b_off, bufR, out_npix, 0u, 0u, out_nw);
+    }
+
+    Conv1x1LayerCfg cfg;
+    cfg.mode              = (d.op == OP_DECONV2X2) ? MODE_DECONV2X2 : MODE_CONV1X1;
+    cfg.epi_mode          = static_cast<EpilogueMode>(d.epi_mode);
+    cfg.in_h              = d.in_h;
+    cfg.in_w              = d.in_w;
+    cfg.ic                = d.ic;
+    cfg.oc                = d.oc;
+    cfg.weight_offset_256 = d.weight_off;
+    cfg.param_offset      = d.param_off;
+    cfg.out_zp            = d.out_zp;
+    cfg.use_res_add       = use_res;
+    cfg.is_unsigned_act   = (d.flags & YOLO_FLAG_UNSIGNED_ACT) != 0u;
+    cfg.deconv_phase      = 0;
+
+    if (d.op == OP_DECONV2X2) {
+        const uint32_t phase_w_stride = out_nw * in_nw * GEMM_BEATS_PER_BLK;
+        DECONV_PHASES:
+        for (uint8_t phase = 0; phase < 4; ++phase) {
+#pragma HLS UNROLL off
+            cfg.deconv_phase      = phase;
+            cfg.weight_offset_256 = d.weight_off + static_cast<uint32_t>(phase) * phase_w_stride;
+            run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
+                            bias_folded, requant_m, requant_shift, cfg);
+        }
+    } else {
+        run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
+                        bias_folded, requant_m, requant_shift, cfg);
+    }
+
+    const uint32_t out_store_nw = (d.epi_mode == EPI_HEAD_FX16) ? (out_nw * 2u) : out_nw;
+    store_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_store_nw);
+}
+
+static void exec_sppf_pool(word128_t* act_ddr, const YoloOpDesc& d) {
+#pragma HLS INLINE
+    load_tensor_slice(act_ddr, d.in_a_off, bufP, spatial_size, 0u, 0u, channel_blocks);
+    sppf_pool_concat(bufP, bufQ);
+    store_tensor_slice(act_ddr, d.out_off, bufQ, spatial_size, 0u, 0u, 4u * channel_blocks);
+}
+
+static void exec_spatial_op(
+    word128_t*        act_ddr,
+    const word128_t*  weights_dw,
+    const int32_t*    bias_folded,
+    const uint16_t*   requant_m,
+    const uint8_t*    requant_shift,
+    const int8_t*     silu_luts,
+    const int16_t*    res_luts,
+    const YoloOpDesc& d
+) {
+#pragma HLS INLINE
+    const uint32_t in_npix  = static_cast<uint32_t>(d.in_h) * d.in_w;
+    const uint32_t out_npix = static_cast<uint32_t>(d.out_h) * d.out_w;
+    const uint32_t nw       = ceil_blks16(d.ic);
+    const bool     is_dw    = (d.op == OP_DWCONV3X3);
+    const bool     is_add   = (d.op == OP_ELEM_ADD);
+
+    load_tensor_slice(act_ddr, d.in_a_off, bufP, in_npix, d.src_pitch_w, 0u, nw);
+    if (is_add) {
+        load_tensor_slice(act_ddr, d.in_b_off, bufR, in_npix, 0u, 0u, nw);
+    }
+    load_op_luts(silu_luts, res_luts, d.silu_lut_off, d.res_lut_off,
+                 is_dw && (d.epi_mode == EPI_SILU_INT8), is_add);
+
+    SpatialOpCfg scfg;
+    if (d.op == OP_DWCONV3X3) {
+        scfg.mode = SPATIAL_DWCONV3X3;
+    } else if (d.op == OP_UPSAMPLE_2X) {
+        scfg.mode = SPATIAL_UPSAMPLE_2X;
+    } else if (d.op == OP_UPSAMPLE_4X) {
+        scfg.mode = SPATIAL_UPSAMPLE_4X;
+    } else {
+        scfg.mode = SPATIAL_ELEM_ADD;
+    }
+    scfg.epi_mode      = static_cast<EpilogueMode>(d.epi_mode);
+    scfg.in_h          = d.in_h;
+    scfg.in_w          = d.in_w;
+    scfg.channels      = d.ic;
+    scfg.weight_offset = d.weight_off;
+    scfg.param_offset  = d.param_off;
+    scfg.in_zp         = d.in_zp;
+    scfg.out_zp        = d.out_zp;
+
+    run_spatial_engine(bufP, bufR, bufQ, weights_dw, bias_folded, requant_m, requant_shift, scfg);
+    store_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, nw);
+}
+
+static void exec_concat_copy(word128_t* act_ddr, const YoloOpDesc& d) {
+#pragma HLS INLINE
+    const uint32_t npix = static_cast<uint32_t>(d.in_h) * d.in_w;
+    const uint32_t nw   = ceil_blks16(d.ic);
+    load_tensor_slice(act_ddr, d.in_a_off, bufP, npix, d.src_pitch_w, 0u, nw);
+    store_tensor_slice(act_ddr, d.out_off, bufP, npix, d.dst_pitch_w, d.dst_ch_off_w, nw);
+}
