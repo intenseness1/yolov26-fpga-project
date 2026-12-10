@@ -525,3 +525,85 @@ static void exec_psablock(
 
     store_tensor_slice(act_ddr, d.out_off, bufQ, N, d.dst_pitch_w, d.dst_ch_off_w, c_blks);
 }
+
+// ============================================================================
+// Part 5: Top-Level Dispatcher, AXI Interfaces & Resource Allocation Pragmas
+// ============================================================================
+
+void yolo26n_seg_top(
+    word128_t*        act_ddr,
+    const YoloOpDesc* ops,
+    const word256_t*  weights_256,
+    const word128_t*  weights_dw,
+    const int32_t*    bias_folded,
+    const uint16_t*   requant_m,
+    const uint8_t*    requant_shift,
+    const int8_t*     silu_luts,
+    const int16_t*    res_luts,
+    uint32_t          num_ops
+) {
+    // 3 width-matched AXI4 master bundles (activations/DW, 256-bit dense weights, params/LUTs/ops)
+#pragma HLS INTERFACE m_axi port=act_ddr       offset=slave bundle=gmem_act
+#pragma HLS INTERFACE m_axi port=weights_dw    offset=slave bundle=gmem_act
+#pragma HLS INTERFACE m_axi port=weights_256   offset=slave bundle=gmem_w256
+#pragma HLS INTERFACE m_axi port=ops           offset=slave bundle=gmem_par
+#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par
+#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par
+#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par
+#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par
+#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par
+
+    // AXI4-Lite control registers (base addresses + op count + ap_start/ap_done)
+#pragma HLS INTERFACE s_axilite port=act_ddr
+#pragma HLS INTERFACE s_axilite port=ops
+#pragma HLS INTERFACE s_axilite port=weights_256
+#pragma HLS INTERFACE s_axilite port=weights_dw
+#pragma HLS INTERFACE s_axilite port=bias_folded
+#pragma HLS INTERFACE s_axilite port=requant_m
+#pragma HLS INTERFACE s_axilite port=requant_shift
+#pragma HLS INTERFACE s_axilite port=silu_luts
+#pragma HLS INTERFACE s_axilite port=res_luts
+#pragma HLS INTERFACE s_axilite port=num_ops
+#pragma HLS INTERFACE s_axilite port=return
+
+    // Guarantee exactly ONE hardware instance of each compute engine and DMA helper
+#pragma HLS ALLOCATION function instances=run_gemm_engine    limit=1
+#pragma HLS ALLOCATION function instances=run_conv3x3_engine limit=1
+#pragma HLS ALLOCATION function instances=run_spatial_engine limit=1
+#pragma HLS ALLOCATION function instances=sppf_pool_concat   limit=1
+#pragma HLS ALLOCATION function instances=load_tensor_slice  limit=1
+#pragma HLS ALLOCATION function instances=store_tensor_slice limit=1
+#pragma HLS ALLOCATION function instances=load_op_luts       limit=1
+
+    // Bind large activation scratchpads to UltraRAM (16 + 16 + 4 = 36 / 64 URAMs)
+#pragma HLS BIND_STORAGE variable=bufP type=ram_2p impl=uram
+#pragma HLS BIND_STORAGE variable=bufQ type=ram_2p impl=uram
+#pragma HLS BIND_STORAGE variable=bufR type=ram_2p impl=uram
+
+    const uint32_t count = (num_ops > YOLO_MAX_OPS) ? YOLO_MAX_OPS : num_ops;
+
+    YOLO_DISPATCH:
+    for (uint32_t idx = 0; idx < count; ++idx) {
+#pragma HLS LOOP_TRIPCOUNT min=1 max=200
+        const YoloOpDesc d = ops[idx];
+
+        if (d.op == OP_CONV3X3) {
+            exec_conv3x3(act_ddr, weights_256, bias_folded, requant_m, requant_shift,
+                         silu_luts, res_luts, d);
+        } else if (d.op == OP_CONV1X1 || d.op == OP_DECONV2X2) {
+            exec_conv1x1_or_deconv(act_ddr, weights_256, bias_folded, requant_m, requant_shift,
+                                   silu_luts, res_luts, d);
+        } else if (d.op == OP_SPPF_POOL) {
+            exec_sppf_pool(act_ddr, d);
+        } else if (d.op == OP_DWCONV3X3 || d.op == OP_UPSAMPLE_2X ||
+                   d.op == OP_UPSAMPLE_4X || d.op == OP_ELEM_ADD) {
+            exec_spatial_op(act_ddr, weights_dw, bias_folded, requant_m, requant_shift,
+                            silu_luts, res_luts, d);
+        } else if (d.op == OP_PSABLOCK) {
+            exec_psablock(act_ddr, weights_256, weights_dw, bias_folded, requant_m,
+                          requant_shift, d);
+        } else if (d.op == OP_CONCAT_COPY) {
+            exec_concat_copy(act_ddr, d);
+        }
+    }
+}
