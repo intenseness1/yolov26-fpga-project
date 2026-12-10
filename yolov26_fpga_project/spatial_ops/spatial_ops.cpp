@@ -10,16 +10,126 @@ void dwconv3x3(
     const int8_t        silu_lut[EPI_SILU_LUT_SIZE],
     const SpatialOpCfg& cfg
 ) {
-    // TODO: Implement 3x3 depthwise conv (s=1, p=1 with cfg.in_zp border padding)
-    //       on packed NHWC-16 (word128_t), reusing epilogue_int8.h (Linear or SiLU).
-    (void)in_buf;
-    (void)out_buf;
-    (void)weights_dw;
-    (void)bias_folded;
-    (void)requant_m;
-    (void)requant_shift;
-    (void)silu_lut;
-    (void)cfg;
+    #pragma HLS INLINE off
+
+    const uint16_t H      = cfg.in_h;
+    const uint16_t W      = cfg.in_w;
+    const uint16_t c_blks = cfg.channels / GEMM_IC_LANES;
+
+    // Single-bank SiLU LUT (1 BRAM instead of 8 duplicated banks)
+    int8_t local_silu_lut[EPI_SILU_LUT_SIZE];
+    if (cfg.epi_mode == EPI_SILU_INT8) {
+        DW_LOAD_SILU:
+        for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
+            #pragma HLS PIPELINE II=1
+            local_silu_lut[i] = silu_lut[i];
+        }
+    }
+
+    // Cache this layer's 3x3 depthwise weights and per-channel epilogue params on-chip
+    word128_t local_w[SPATIAL_MAX_CH_BLKS][SPATIAL_DW_TAPS];
+    int32_t   local_bias[SPATIAL_MAX_CH];
+    uint16_t  local_m[SPATIAL_MAX_CH];
+    uint8_t   local_sh[SPATIAL_MAX_CH];
+
+    DW_LOAD_W_CB:
+    for (uint16_t cb = 0; cb < c_blks; ++cb) {
+        #pragma HLS LOOP_TRIPCOUNT min=4 max=16
+        DW_LOAD_W_TAP:
+        for (int t = 0; t < SPATIAL_DW_TAPS; ++t) {
+            #pragma HLS PIPELINE II=1
+            local_w[cb][t] = weights_dw[cfg.weight_offset + cb * SPATIAL_DW_TAPS + t];
+        }
+    }
+
+    DW_LOAD_PARAM:
+    for (uint16_t c = 0; c < cfg.channels; ++c) {
+        #pragma HLS LOOP_TRIPCOUNT min=64 max=256
+        #pragma HLS PIPELINE II=1
+        const uint32_t p = cfg.param_offset + c;
+        local_bias[c] = bias_folded[p];
+        local_m[c]    = requant_m[p];
+        local_sh[c]   = requant_shift[p];
+    }
+
+    // Pre-build a 16-lane border-padding word filled with cfg.in_zp
+    word128_t zp_word = make_zero_word128();
+    DW_INIT_ZP:
+    for (int l = 0; l < GEMM_IC_LANES; ++l) {
+        #pragma HLS UNROLL
+        set_lane_i8(zp_word, l, cfg.in_zp);
+    }
+
+    // Main 3x3 depthwise convolution loop (16 independent channels in parallel per cycle)
+    DW_H:
+    for (uint16_t h = 0; h < H; ++h) {
+        #pragma HLS LOOP_TRIPCOUNT min=10 max=40
+        DW_W:
+        for (uint16_t w = 0; w < W; ++w) {
+            #pragma HLS LOOP_TRIPCOUNT min=10 max=40
+            DW_CB:
+            for (uint16_t cb = 0; cb < c_blks; ++cb) {
+                #pragma HLS LOOP_TRIPCOUNT min=4 max=16
+                #pragma HLS LOOP_FLATTEN off
+                int32_t acc[GEMM_IC_LANES];
+                #pragma HLS ARRAY_PARTITION variable=acc complete dim=1
+                DW_ACC_ZERO:
+                for (int l = 0; l < GEMM_IC_LANES; ++l) {
+                    #pragma HLS UNROLL
+                    acc[l] = 0;
+                }
+
+                DW_KY:
+                for (int ky = 0; ky < 3; ++ky) {
+                    DW_KX:
+                    for (int kx = 0; kx < 3; ++kx) {
+                        #pragma HLS PIPELINE II=1
+                        const int iy = static_cast<int>(h) + ky - 1;
+                        const int ix = static_cast<int>(w) + kx - 1;
+                        word128_t act_word = zp_word;
+                        if (iy >= 0 && iy < static_cast<int>(H) &&
+                            ix >= 0 && ix < static_cast<int>(W)) {
+                            act_word = in_buf[(iy * W + ix) * c_blks + cb];
+                        }
+                        const word128_t w_word = local_w[cb][ky * 3 + kx];
+
+                        DW_MAC_16:
+                        for (int l = 0; l < GEMM_IC_LANES; ++l) {
+                            #pragma HLS UNROLL
+                            acc[l] += static_cast<int32_t>(get_lane_i8(act_word, l)) *
+                                      static_cast<int32_t>(get_lane_i8(w_word, l));
+                        }
+                    }
+                }
+
+                // Shared INT8 epilogue serialized at 1 lane/cycle (II=1):
+                // bias -> per-channel requant -> SiLU LUT or Linear
+                int8_t y_out[GEMM_IC_LANES];
+                #pragma HLS ARRAY_PARTITION variable=y_out complete dim=1
+                const uint16_t ch_base = static_cast<uint16_t>(cb * GEMM_IC_LANES);
+                DW_EPI_16:
+                for (int l = 0; l < GEMM_IC_LANES; ++l) {
+                    #pragma HLS PIPELINE II=1
+                    const uint16_t c = static_cast<uint16_t>(ch_base + l);
+                    const int32_t biased  = epilogue_add_bias_lane(acc[l], local_bias[c]);
+                    const int32_t shifted = epilogue_requant_lane(biased, local_m[c], local_sh[c]);
+                    if (cfg.epi_mode == EPI_SILU_INT8) {
+                        y_out[l] = epilogue_silu_i8_lane(shifted, local_silu_lut);
+                    } else {
+                        y_out[l] = epilogue_linear_i8_lane(shifted, cfg.out_zp);
+                    }
+                }
+
+                word128_t out_word = make_zero_word128();
+                DW_PACK_16:
+                for (int l = 0; l < GEMM_IC_LANES; ++l) {
+                    #pragma HLS UNROLL
+                    set_lane_i8(out_word, l, y_out[l]);
+                }
+                out_buf[(h * W + w) * c_blks + cb] = out_word;
+            }
+        }
+    }
 }
 
 void upsample_nearest(
@@ -65,14 +175,45 @@ void elem_add_rescaled(
     uint16_t         in_w,
     uint16_t         channels
 ) {
-    // TODO: Implement rescaled INT8 elementwise add via epilogue_res_add_16.
-    (void)in_a;
-    (void)in_b;
-    (void)out_buf;
-    (void)res_lut;
-    (void)in_h;
-    (void)in_w;
-    (void)channels;
+    #pragma HLS INLINE off
+
+    int16_t res_lut_banks[EPI_LUT_BANKS][EPI_RES_LUT_SIZE];
+    #pragma HLS ARRAY_PARTITION variable=res_lut_banks complete dim=1
+    epilogue_load_res_lut(res_lut, res_lut_banks);
+
+    const uint32_t total_words =
+        static_cast<uint32_t>(in_h) * static_cast<uint32_t>(in_w) * (channels / GEMM_IC_LANES);
+
+    EADD_LOOP:
+    for (uint32_t idx = 0; idx < total_words; ++idx) {
+        #pragma HLS LOOP_TRIPCOUNT min=400 max=6400
+        #pragma HLS PIPELINE II=1
+        const word128_t wa = in_a[idx];
+        const word128_t wb = in_b[idx];
+        int8_t a_lanes[GEMM_IC_LANES];
+        int8_t b_lanes[GEMM_IC_LANES];
+        int8_t y_lanes[GEMM_IC_LANES];
+        #pragma HLS ARRAY_PARTITION variable=a_lanes complete dim=1
+        #pragma HLS ARRAY_PARTITION variable=b_lanes complete dim=1
+        #pragma HLS ARRAY_PARTITION variable=y_lanes complete dim=1
+
+        EADD_UNPACK:
+        for (int l = 0; l < GEMM_IC_LANES; ++l) {
+            #pragma HLS UNROLL
+            a_lanes[l] = get_lane_i8(wa, l);
+            b_lanes[l] = get_lane_i8(wb, l);
+        }
+
+        epilogue_res_add_16(a_lanes, b_lanes, res_lut_banks, y_lanes);
+
+        word128_t out_word = make_zero_word128();
+        EADD_PACK:
+        for (int l = 0; l < GEMM_IC_LANES; ++l) {
+            #pragma HLS UNROLL
+            set_lane_i8(out_word, l, y_lanes[l]);
+        }
+        out_buf[idx] = out_word;
+    }
 }
 
 void spatial_ops_engine(
