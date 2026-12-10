@@ -1,4 +1,4 @@
-#include "gemm_engine.h"  // word types, lane helpers, epilogue
+#include "../gemm_engine/gemm_engine.h"  // word types, lane helpers, epilogue
 
 #include <algorithm>
 #include <cmath>
@@ -11,28 +11,28 @@
 #ifdef __SYNTHESIS__
 typedef ap_int<16> prod_t;  // int8 x int8
 typedef ap_int<20> mac_t;   // 16 products, up to 2^18
-typedef ap_int<26> acc_t;   // 128 ic x 9 taps x 2^14 < 2^25
+typedef ap_int<27> acc_t;   // 256 ic x 9 taps x 2^14 < 2^26
 #else
 typedef int32_t prod_t;
 typedef int32_t mac_t;
 typedef int32_t acc_t;
 #endif
 
-// Fixed hardware shape. Channel counts and image sizes come from Conv3x3Cfg.
+// Fixed hardware shape. Channel counts, stride, and image sizes come from Conv3x3Cfg.
 constexpr uint8_t KERNEL      = 3;
-constexpr uint8_t STRIDE      = 2;
+constexpr uint8_t MAX_STRIDE  = 2;
 constexpr uint8_t TILE_FACTOR = 4;
 constexpr uint8_t KERNEL_TAPS = KERNEL * KERNEL;                         // 9
 
-constexpr uint8_t CONV_MAX_CH      = 128;                                // max input / output channels
-constexpr uint8_t CONV_MAX_IC_BLKS = CONV_MAX_CH / GEMM_IC_LANES;        // 8
+constexpr uint16_t CONV_MAX_CH      = 256;                               // max input / output channels
+constexpr uint8_t  CONV_MAX_IC_BLKS = CONV_MAX_CH / GEMM_IC_LANES;       // 16
 
 // On-chip buffers are [word][lane], partitioned on the lane dimension.
-constexpr uint8_t TILE_PIXELS  = TILE_FACTOR * TILE_FACTOR;               // 16
-constexpr uint8_t WEIGHT_WORDS = KERNEL_TAPS * CONV_MAX_IC_BLKS;          // 72
+constexpr uint8_t  TILE_PIXELS  = TILE_FACTOR * TILE_FACTOR;              // 16
+constexpr uint16_t WEIGHT_WORDS = KERNEL_TAPS * CONV_MAX_IC_BLKS;         // 144
 
-// Input window of one output tile: WIN_DIM x WIN_DIM pixels, CONV_MAX_IC_BLKS words each.
-constexpr uint8_t WIN_DIM    = STRIDE * (TILE_FACTOR - 1) + KERNEL;       // 9
+// Input window of one output tile: up to WIN_DIM x WIN_DIM pixels, CONV_MAX_IC_BLKS words each.
+constexpr uint8_t WIN_DIM    = MAX_STRIDE * (TILE_FACTOR - 1) + KERNEL;   // 9
 constexpr uint8_t WIN_PIXELS = WIN_DIM * WIN_DIM;                         // 81
 
 // The epilogue is folded: EPI_PAR channels per cycle, 128 cycles per tile. That is
@@ -120,19 +120,30 @@ void conv3x3_load_window(
 #pragma HLS INLINE off
 
     const uint8_t ic_blks = (cfg.ic + GEMM_IC_LANES - 1) / GEMM_IC_LANES;
+    const uint8_t win_dim = cfg.stride * (TILE_FACTOR - 1) + KERNEL;
 
-    for (uint8_t wy = 0; wy < WIN_DIM; ++wy) {
-        for (uint8_t wx = 0; wx < WIN_DIM; ++wx) {
+    word128_t zp_word = make_zero_word128();
+    for (uint8_t l = 0; l < GEMM_IC_LANES; ++l) {
+#pragma HLS UNROLL
+        set_lane_i8(zp_word, l, cfg.in_zp);
+    }
+
+    for (uint8_t wy = 0; wy < win_dim; ++wy) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
+        for (uint8_t wx = 0; wx < win_dim; ++wx) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
             for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
 #pragma HLS PIPELINE II=1
-#pragma HLS LOOP_TRIPCOUNT min=1 max=8
-                const uint16_t iy = STRIDE * row + wy;
-                const uint16_t ix = STRIDE * col + wx;
-                const bool     inside = (iy < cfg.in_dim) && (ix < cfg.in_dim);
-                const uint32_t pix_idx = static_cast<uint32_t>(iy) * cfg.in_dim + ix;
+#pragma HLS LOOP_TRIPCOUNT min=1 max=16
+                const int iy = static_cast<int>(cfg.stride * row) + static_cast<int>(wy) - 1;
+                const int ix = static_cast<int>(cfg.stride * col) + static_cast<int>(wx) - 1;
+                const bool inside = (iy >= 0) && (iy < static_cast<int>(cfg.in_dim)) &&
+                                    (ix >= 0) && (ix < static_cast<int>(cfg.in_dim));
+                const uint32_t pix_idx =
+                    inside ? (static_cast<uint32_t>(iy) * cfg.in_dim + static_cast<uint32_t>(ix)) : 0;
 
                 in_win[wy * WIN_DIM + wx][ic_blk] =
-                    inside ? input[pix_idx * ic_blks + ic_blk] : make_zero_word128();
+                    inside ? input[pix_idx * ic_blks + ic_blk] : zp_word;
             }
         }
     }
@@ -165,7 +176,7 @@ void conv3x3_tile(
     acc_t acc_reg[GEMM_OC_LANES];
 #pragma HLS ARRAY_PARTITION variable=acc_reg complete
 
-    uint8_t w_idx = 0;  // tap*ic_blks + ic_blk
+    uint16_t w_idx = 0;  // tap*ic_blks + ic_blk
 
     for (uint8_t r = 0; r < TILE_FACTOR; ++r) {
         for (uint8_t c = 0; c < TILE_FACTOR; ++c) {
@@ -173,13 +184,13 @@ void conv3x3_tile(
                 for (uint8_t kx = 0; kx < KERNEL; ++kx) {
                     for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
 #pragma HLS PIPELINE II=1
-#pragma HLS LOOP_TRIPCOUNT min=1 max=8
+#pragma HLS LOOP_TRIPCOUNT min=1 max=16
                         const bool first = (ky == 0) && (kx == 0) && (ic_blk == 0);
                         const bool last  = (ky == KERNEL - 1) && (kx == KERNEL - 1) && (ic_blk == ic_blks - 1);
 
                         // Position of this tap inside the window.
-                        const uint8_t   wy = STRIDE * r + ky;
-                        const uint8_t   wx = STRIDE * c + kx;
+                        const uint8_t   wy = cfg.stride * r + ky;
+                        const uint8_t   wx = cfg.stride * c + kx;
                         const word128_t in_word = in_win[wy * WIN_DIM + wx][ic_blk];
 
                         if (first) {
@@ -332,7 +343,8 @@ void conv3x3_silu(
 // One datapath shared by the two ping-pong call sites below.
 #pragma HLS ALLOCATION function instances=conv3x3_pingpong_step limit=1
 
-    if (cfg.ic == 0 || cfg.ic > CONV_MAX_CH || cfg.oc == 0 || cfg.oc > CONV_MAX_CH || cfg.out_dim == 0) {
+    if (cfg.ic == 0 || cfg.ic > CONV_MAX_CH || cfg.oc == 0 || cfg.oc > CONV_MAX_CH ||
+        cfg.out_dim == 0 || (cfg.stride != 1 && cfg.stride != 2)) {
         return;
     }
 
