@@ -120,6 +120,21 @@ struct Conv1x1LayerCfg {
     uint8_t      deconv_phase;      // 0..3 -> writes to (2*y + phase/2, 2*x + phase%2)
 };
 
+// Square images. Channels are processed 16 at a time; unused lanes are zero.
+//   ic_blks = ceil(ic / 16), oc_tiles = ceil(oc / 16), tap = ky*KERNEL + kx
+//   input  [(y*in_dim + x)*ic_blks + ic_blk]
+//   output [(y*out_dim + x)*oc_tiles + oc_tile]
+//   weights[((oc_tile*KERNEL_TAPS + tap)*ic_blks + ic_blk)*GEMM_BEATS_PER_BLK + pair]
+//          lo128 = oc lane 2*pair, hi128 = oc lane 2*pair+1
+struct Conv3x3Cfg {
+    uint16_t in_dim;
+    uint16_t out_dim;
+    uint16_t ic;      // 1..256
+    uint16_t oc;      // 1..256
+    uint8_t  stride;  // 1 or 2
+    int8_t   in_zp;   // quantized zero-point for pad=1 border
+};
+
 // Loads one output-channel tile (16 output channels x ic input channels, max 8 KB)
 // into the local weight buffer `weight_buf[GEMM_OC_LANES][GEMM_MAX_IC_BLKS]`.
 //
@@ -154,6 +169,18 @@ void conv1x1_gemm_engine(
     const int8_t           silu_lut[EPI_SILU_LUT_SIZE],
     const int16_t          res_lut[EPI_RES_LUT_SIZE],
     const Conv1x1LayerCfg& cfg
+);
+
+// Full conv3x3 block: int8 activations in, int8 activations out.
+void conv3x3_silu(
+    const word128_t*  input,
+    const word256_t*  weights,
+    const int32_t*    bias_folded,
+    const uint16_t*   requant_m,
+    const uint8_t*    requant_shift,
+    const int8_t      silu_lut[EPI_SILU_LUT_SIZE],
+    word128_t*        output,
+    const Conv3x3Cfg& cfg
 );
 
 #endif // GEMM_ENGINE_H
