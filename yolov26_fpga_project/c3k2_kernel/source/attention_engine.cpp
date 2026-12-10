@@ -20,6 +20,15 @@ static const int ATTN_RHS_WORDS = ENGINE_AUX_WORDS;     // max(N*kd/16, hd*N/16)
 static word128_t attn_rhs[ATTN_RHS_WORDS];
 // qkv tensor kept as packed words [token][nwq] (bufQ is reused as the engine output)
 static word128_t at_qkvw[ATTN_MAX_TOKENS * ATTN_MAX_QKV / 16];
+
+// Single out-of-line GEMM call site shared by all 1x1 convs and attention QK/AV matmuls.
+void run_c3k2_gemm(const word128_t *in, word128_t *out, const word256_t *weights,
+                   const int32_t *bias, const uint16_t *requant_m, const uint8_t *requant_shift,
+                   const int8_t *luts, uint32_t lut_offset, const Conv1x1LayerCfg &cfg) {
+#pragma HLS INLINE off
+    conv1x1_gemm_engine(in, unused_word, attn_rhs, out, weights, bias, requant_m, requant_shift,
+                        luts + lut_offset, dummy_res_lut, cfg);
+}
  
 // bufQ (qkv, packed) -> at_qkvw
 static void attn_save_qkv(const word128_t *Q, uint32_t nwords) {
@@ -86,8 +95,7 @@ void attention_engine(word128_t *bufP, word128_t *bufQ, uint32_t H, uint32_t W, 
         cfg.mode = MODE_ATTN_QK;  cfg.epi_mode = EPI_RAW_INT32;
         cfg.ic = static_cast<uint16_t>(kd);  cfg.oc = static_cast<uint16_t>(N);
         cfg.param_offset = 0;     cfg.is_unsigned_act = false;
-        conv1x1_gemm_engine(bufP, unused_word, attn_rhs, bufQ, w1x1, bias, req_m, req_shift,
-                            luts, dummy_res_lut, cfg);
+        run_c3k2_gemm(bufP, bufQ, w1x1, bias, req_m, req_shift, luts, 0, cfg);
  
         // integer softmax over keys, one query row at a time -> P (uint8) in bufP [token][nb].
         // Three single-lane passes, each II=1; 32-bit arithmetic only (bit-exact with attention_core:
@@ -131,26 +139,29 @@ void attention_engine(word128_t *bufP, word128_t *bufQ, uint32_t H, uint32_t W, 
         // V^T -> rhs   (dense [d][N/16], zero padded past N): 16 tokens x 16 channels at a time
         for (uint32_t jb = 0; jb < nb; ++jb)
             for (uint32_t j = 0; j < hb; ++j) {
-#pragma HLS PIPELINE
 #pragma HLS LOOP_TRIPCOUNT min=1 max=4
                 word128_t t[16];
 #pragma HLS ARRAY_PARTITION variable=t complete dim=1
                 for (uint32_t k = 0; k < 16; ++k) {
+#pragma HLS PIPELINE II=1
                     const uint32_t b = jb * 16 + k;
                     t[k] = (b < N) ? at_qkvw[b * nwq + i * sw_w + 2 * kb + j] : make_zero_word128();
                 }
                 for (uint32_t l = 0; l < 16; ++l) {
+#pragma HLS PIPELINE II=1
                     word128_t wv = make_zero_word128();
-                    for (uint32_t k = 0; k < 16; ++k) set_lane_i8(wv, static_cast<int>(k), get_lane_i8(t[k], static_cast<int>(l)));
+                    for (uint32_t k = 0; k < 16; ++k) {
+#pragma HLS UNROLL
+                        set_lane_i8(wv, static_cast<int>(k), get_lane_i8(t[k], static_cast<int>(l)));
+                    }
                     attn_rhs[(j * 16 + l) * nb + jb] = wv;
                 }
             }
- 
+
         cfg.mode = MODE_ATTN_AV;  cfg.epi_mode = EPI_LINEAR_INT8;
         cfg.ic = static_cast<uint16_t>(nb * 16);  cfg.oc = static_cast<uint16_t>(hd);
         cfg.param_offset = pe.lut_off;            cfg.is_unsigned_act = true;
-        conv1x1_gemm_engine(bufP, unused_word, attn_rhs, bufQ, w1x1, bias, req_m, req_shift,
-                            luts, dummy_res_lut, cfg);
+        run_c3k2_gemm(bufP, bufQ, w1x1, bias, req_m, req_shift, luts, 0, cfg);
  
         for (uint32_t a = 0; a < N; ++a)
             for (uint32_t j = 0; j < hb; ++j) {

@@ -287,7 +287,18 @@ void conv3x3_writeback_tile(
                 continue;
             }
             const uint32_t pix_idx = static_cast<uint32_t>(y) * cfg.out_dim + x;
-            output[pix_idx * oc_tiles + oc_tile] = out_tile[r * TILE_FACTOR + c];
+            const uint32_t out_idx = pix_idx * oc_tiles + oc_tile;
+            word128_t out_word = out_tile[r * TILE_FACTOR + c];
+            if (cfg.use_res_add) {
+                const word128_t prev = output[out_idx];
+                for (uint8_t l = 0; l < GEMM_OC_LANES; ++l) {
+#pragma HLS UNROLL
+                    set_lane_i8(out_word, l, epilogue_clamp_i8(
+                        static_cast<int32_t>(get_lane_i8(prev, l)) +
+                        static_cast<int32_t>(get_lane_i8(out_word, l))));
+                }
+            }
+            output[out_idx] = out_word;
         }
     }
 }

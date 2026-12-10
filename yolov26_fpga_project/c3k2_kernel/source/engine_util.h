@@ -8,9 +8,7 @@
 #include <cstdint>
 #include "gemm_engine.h"
 #include "conv_rec.h"
- 
-static int16_t   dummy_res_lut[EPI_RES_LUT_SIZE];  // only read when use_res_add is set
-static word128_t unused_word[ENGINE_AUX_WORDS];  // same size as attention's attn_rhs: see conv_rec.h
+#include "attention_engine.h"
  
 static inline uint32_t blocks16(uint32_t c) { return (c + 15) / 16; }
  
@@ -59,8 +57,7 @@ static void run_1x1(const word128_t *in, word128_t *out, uint32_t h, uint32_t w,
     cfg.is_unsigned_act   = false;
     cfg.deconv_phase      = 0;
  
-    conv1x1_gemm_engine(in, unused_word, unused_word, out, w1x1, bias, req_m, req_shift,
-                        luts + r.lut_off, dummy_res_lut, cfg);
+    run_c3k2_gemm(in, out, w1x1, bias, req_m, req_shift, luts, r.lut_off, cfg);
 }
  
 #endif

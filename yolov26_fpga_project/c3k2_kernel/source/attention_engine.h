@@ -25,6 +25,10 @@
 #include "gemm_engine.h"
 #include "conv_rec.h"
  
+void run_c3k2_gemm(const word128_t *in, word128_t *out, const word256_t *weights,
+                   const int32_t *bias, const uint16_t *requant_m, const uint8_t *requant_shift,
+                   const int8_t *luts, uint32_t lut_offset, const Conv1x1LayerCfg &cfg);
+
 void attention_engine(word128_t *bufP, word128_t *bufQ, uint32_t H, uint32_t W, uint32_t nh, uint32_t kd,
                       uint32_t hd, const ConvRec &pe, const word256_t *w1x1, const int32_t *bias,
                       const uint16_t *req_m, const uint8_t *req_shift, const int8_t *luts,

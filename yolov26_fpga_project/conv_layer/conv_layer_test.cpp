@@ -152,12 +152,12 @@ static bool test_conv3x3_layer(const char* name, const Conv3x3Cfg& cfg, int8_t o
 }
 
 int main() {
-    //                      in_dim, out_dim,  ic,  oc, stride, in_zp
-    const Conv3x3Cfg l0   = {    16,       8,   3,  16,      2,   -12};
-    const Conv3x3Cfg l7   = {    10,       5, 128, 256,      2,   -10};
-    const Conv3x3Cfg c3k2 = {    10,      10,  64,  64,      1,    -8};
-    const Conv3x3Cfg p5   = {    10,      10, 256,  64,      1,     0};
-    const Conv3x3Cfg odd  = {    10,      10,  20,  40,      1,    -5};
+    //                      in_dim, out_dim,  ic,  oc, stride, in_zp, use_res_add
+    const Conv3x3Cfg l0   = {    16,       8,   3,  16,      2,   -12, false};
+    const Conv3x3Cfg l7   = {    10,       5, 128, 256,      2,   -10, false};
+    const Conv3x3Cfg c3k2 = {    10,      10,  64,  64,      1,    -8, false};
+    const Conv3x3Cfg p5   = {    10,      10, 256,  64,      1,     0, false};
+    const Conv3x3Cfg odd  = {    10,      10,  20,  40,      1,    -5, false};
 
     if (test_conv3x3_layer("L0-style (s=2, ic=3)", l0, -4) &&
         test_conv3x3_layer("L7 (s=2, 128->256)", l7, -4) &&

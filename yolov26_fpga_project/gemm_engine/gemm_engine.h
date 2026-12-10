@@ -129,10 +129,11 @@ struct Conv1x1LayerCfg {
 struct Conv3x3Cfg {
     uint16_t in_dim;
     uint16_t out_dim;
-    uint16_t ic;      // 1..256
-    uint16_t oc;      // 1..256
-    uint8_t  stride;  // 1 or 2
-    int8_t   in_zp;   // quantized zero-point for pad=1 border
+    uint16_t ic;           // 1..256
+    uint16_t oc;           // 1..256
+    uint8_t  stride;       // 1 or 2
+    int8_t   in_zp;        // quantized zero-point for pad=1 border
+    bool     use_res_add;  // true: saturating residual add output[idx] += out_word
 };
 
 // Loads one output-channel tile (16 output channels x ic input channels, max 8 KB)

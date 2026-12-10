@@ -81,7 +81,7 @@ static Result run_layer(const std::string &dir) {
             act[d.in_off + p * w_in + b] = wd;
         }
  
-    c3k2(d, act.data(), g_image.w1.data(), g_image.w3.data(), g_image.bias.data(),
+    c3k2(d, act.data(), g_image.w1.data(), g_image.w3.data(), g_image.w3p.data(), g_image.bias.data(),
             g_image.req_m.data(), g_image.req_shift.data(), g_image.luts.data(), g_image.recs.data());
  
     const uint32_t w_out = C2 / 16;

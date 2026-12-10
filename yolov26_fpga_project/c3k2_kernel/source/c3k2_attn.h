@@ -105,9 +105,11 @@ C3K2_NOINLINE
     for (int y = 0; y < H; ++y)
         for (int x = 0; x < W; ++x)
             for (int ch = 0; ch < c; ++ch) {
+#pragma HLS LOOP_FLATTEN off
                 int32_t acc = 0;
                 for (int ky = 0; ky < 3; ++ky)
                     for (int kx = 0; kx < 3; ++kx) {
+#pragma HLS PIPELINE II=1
                         const int iy = y + ky - 1, ix = x + kx - 1;
                         if (iy < 0 || iy >= H || ix < 0 || ix >= W) continue;
                         acc += static_cast<int32_t>(in[(iy * W + ix) * c + ch]) *
