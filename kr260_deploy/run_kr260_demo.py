@@ -13,6 +13,8 @@ import argparse
 import ctypes
 import fcntl
 import json
+import queue
+import threading
 import time
 from pathlib import Path
 
@@ -331,6 +333,153 @@ class Kr260Yolo26:
         timings["total_ms"] = (t5 - t0) * 1000.0
         return canvas, boxes, scores, clss, masks, timings
 
+    def benchmark_pipelined(self, img_bgr: np.ndarray, n_frames: int, conf_thresh: float = 0.25):
+        """3-stage overlapped pipeline: Stage 1 (preproc) | Stage 2 (NN+decode) | Stage 3 (postproc)."""
+        q_pre_to_nn = queue.Queue(maxsize=2)
+        q_nn_to_pp = queue.Queue(maxsize=2)
+        errors = []
+        nn_hw_ms, pp_hw_ms = [], []
+
+        def stage_preproc():
+            try:
+                r_b = np.empty((320, 320), dtype=np.int8)
+                g_b = np.empty((320, 320), dtype=np.int8)
+                b_b = np.empty((320, 320), dtype=np.int8)
+                for _ in range(n_frames):
+                    canvas, _, _ = letterbox_320(img_bgr)
+                    hwc16 = np.zeros((320, 320, 16), dtype=np.int8)
+                    if self.use_fpga_preproc:
+                        bgr_u32 = np.ascontiguousarray(
+                            (canvas[:, :, 2].astype(np.uint32) << 16)
+                            | (canvas[:, :, 1].astype(np.uint32) << 8)
+                            | canvas[:, :, 0].astype(np.uint32)
+                        )
+                        req = Kr260YoloPreproc(
+                            bgr_u32=bgr_u32.ctypes.data, out_r=r_b.ctypes.data,
+                            out_g=g_b.ctypes.data, out_b=b_b.ctypes.data,
+                            gain_q24=self.gain_q24, zero_point=self.in_zp,
+                        )
+                        fcntl.ioctl(self.fd, IOCTL_RUN_PREPROC, req)
+                        if req.result == 0:
+                            hwc16[:, :, 0] = r_b
+                            hwc16[:, :, 1] = g_b
+                            hwc16[:, :, 2] = b_b
+                        else:
+                            rgb = canvas[:, :, ::-1].astype(np.float32) * (1.0 / (255.0 * self.in_scale))
+                            hwc16[:, :, :3] = np.clip(np.round(rgb) + self.in_zp, -128, 127).astype(np.int8)
+                    else:
+                        rgb = canvas[:, :, ::-1].astype(np.float32) * (1.0 / (255.0 * self.in_scale))
+                        hwc16[:, :, :3] = np.clip(np.round(rgb) + self.in_zp, -128, 127).astype(np.int8)
+                    q_pre_to_nn.put(hwc16)
+            except Exception as e:
+                errors.append(e)
+            finally:
+                q_pre_to_nn.put(None)
+
+        def stage_nn():
+            try:
+                while True:
+                    hwc16 = q_pre_to_nn.get()
+                    if hwc16 is None:
+                        break
+                    inf = Kr260YoloInfer(
+                        input_ptr=hwc16.ctypes.data, input_byte_off=self.in_byte_off,
+                        input_bytes=hwc16.nbytes, num_outputs=len(self.out_names),
+                        outputs=self.out_slices,
+                    )
+                    fcntl.ioctl(self.fd, IOCTL_RUN_INFER, inf)
+                    if inf.result != 0:
+                        raise RuntimeError(f"KR260_YOLO_RUN_INFER failed: {inf.result}")
+                    nn_hw_ms.append(inf.hw_time_us / 1000.0)
+
+                    tensors = {}
+                    for name in self.out_names:
+                        m = self.meta["outputs"][name]
+                        h, w, ch = m["h"], m["w"], m["ch"]
+                        raw = self.out_bufs[name]
+                        if m["fx16"]:
+                            blks = ((ch + 15) // 16) * 2
+                            arr = raw.view(np.int16).reshape(h, w, blks * 8)[:, :, :ch].astype(np.float32) / 1024.0
+                        else:
+                            blks = (ch + 15) // 16
+                            arr = (raw.view(np.int8).reshape(h, w, blks * 16)[:, :, :ch].astype(np.float32) - m["zp"]) * m["scale"]
+                        tensors[name] = arr.transpose(2, 0, 1)
+
+                    boxes_l, scores_l, coeffs_l = [], [], []
+                    for idx, stride in enumerate((8, 16, 32)):
+                        b, c, m = tensors[f"box_p{idx+3}"], tensors[f"cls_p{idx+3}"], tensors[f"coeff_p{idx+3}"]
+                        probs = 1.0 / (1.0 + np.exp(-np.clip(c, -30.0, 30.0)))
+                        best_sc = np.max(probs, axis=0)
+                        ys, xs = np.where(best_sc >= conf_thresh)
+                        for y, x in zip(ys, xs):
+                            gx, gy = x + 0.5, y + 0.5
+                            boxes_l.append([
+                                np.clip((gx - b[0, y, x]) * stride, 0.0, 320.0),
+                                np.clip((gy - b[1, y, x]) * stride, 0.0, 320.0),
+                                np.clip((gx + b[2, y, x]) * stride, 0.0, 320.0),
+                                np.clip((gy + b[3, y, x]) * stride, 0.0, 320.0),
+                            ])
+                            scores_l.append(float(best_sc[y, x]))
+                            coeffs_l.append(m[:, y, x])
+                    if boxes_l:
+                        order = np.argsort(scores_l)[::-1][:300]
+                        boxes = np.ascontiguousarray(np.array([boxes_l[i] for i in order], dtype=np.float32))
+                        coeffs = np.ascontiguousarray(np.array([coeffs_l[i] for i in order], dtype=np.float32))
+                        proto = np.ascontiguousarray(tensors["proto"], dtype=np.float32)
+                        q_nn_to_pp.put((proto, coeffs, boxes))
+                    else:
+                        q_nn_to_pp.put((None, None, None))
+            except Exception as e:
+                errors.append(e)
+            finally:
+                q_nn_to_pp.put(None)
+
+        def stage_postproc():
+            try:
+                while True:
+                    item = q_nn_to_pp.get()
+                    if item is None:
+                        break
+                    proto, coeffs, boxes = item
+                    if proto is None:
+                        pp_hw_ms.append(0.0)
+                        continue
+                    masks = np.empty((len(boxes), 320, 320), dtype=np.uint8)
+                    pp = Kr260YoloPostproc(
+                        prototypes=proto.ctypes.data, coefficients=coeffs.ctypes.data,
+                        boxes=boxes.ctypes.data, masks=masks.ctypes.data, count=len(boxes),
+                    )
+                    fcntl.ioctl(self.fd, IOCTL_RUN_POSTPROC, pp)
+                    if pp.result != 0:
+                        raise RuntimeError(f"KR260_YOLO_RUN_POSTPROC failed: {pp.result}")
+                    pp_hw_ms.append(pp.hw_time_us / 1000.0)
+            except Exception as e:
+                errors.append(e)
+
+        t0 = time.perf_counter()
+        threads = [
+            threading.Thread(target=stage_preproc),
+            threading.Thread(target=stage_nn),
+            threading.Thread(target=stage_postproc),
+        ]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        wall_ms = (time.perf_counter() - t0) * 1000.0
+        if errors:
+            raise errors[0]
+        avg_ms = wall_ms / n_frames
+        return {
+            "frames": n_frames,
+            "pipelined": True,
+            "avg_ms_per_frame": round(avg_ms, 3),
+            "throughput_fps": round(1000.0 / avg_ms, 2),
+            "median_fpga_nn_hw_ms": round(float(np.median(nn_hw_ms)), 3),
+            "median_fpga_postproc_hw_ms": round(float(np.median(pp_hw_ms)), 3),
+            "speedup_vs_arm_cpu_baseline": round(1015.73 / avg_ms, 2),
+        }
+
 
 def draw_overlay(canvas: np.ndarray, boxes, scores, clss, masks) -> np.ndarray:
     vis = canvas.copy()
@@ -356,6 +505,7 @@ def main():
     ap.add_argument("--save-vis", type=Path, default=None, help="Save annotated 320x320 PNG/JPG")
     ap.add_argument("--save-stats", type=Path, default=None, help="Save JSON timing stats")
     ap.add_argument("--cpu-preproc", action="store_true", help="Force CPU input quantization")
+    ap.add_argument("--pipeline", action="store_true", help="Use 3-stage overlapped FPGA frame pipelining for --benchmark")
     args = ap.parse_args()
 
     img = cv2.imread(str(args.image))
@@ -380,19 +530,23 @@ def main():
             # Warmup
             for _ in range(3):
                 runner.infer_frame(img, conf_thresh=args.conf)
-            all_t = [runner.infer_frame(img, conf_thresh=args.conf)[5] for _ in range(args.benchmark)]
-            totals = [x["total_ms"] for x in all_t]
-            nn_hw = [x["fpga_nn_hw_ms"] for x in all_t]
-            pp_hw = [x["fpga_postproc_hw_ms"] for x in all_t]
-            med_ms = float(np.median(totals))
-            stats = {
-                "frames": args.benchmark,
-                "median_total_ms": round(med_ms, 3),
-                "median_fps": round(1000.0 / med_ms, 2),
-                "median_fpga_nn_hw_ms": round(float(np.median(nn_hw)), 3),
-                "median_fpga_postproc_hw_ms": round(float(np.median(pp_hw)), 3),
-                "speedup_vs_arm_cpu_baseline": round(1015.73 / med_ms, 2),
-            }
+            if args.pipeline:
+                stats = runner.benchmark_pipelined(img, args.benchmark, conf_thresh=args.conf)
+            else:
+                all_t = [runner.infer_frame(img, conf_thresh=args.conf)[5] for _ in range(args.benchmark)]
+                totals = [x["total_ms"] for x in all_t]
+                nn_hw = [x["fpga_nn_hw_ms"] for x in all_t]
+                pp_hw = [x["fpga_postproc_hw_ms"] for x in all_t]
+                med_ms = float(np.median(totals))
+                stats = {
+                    "frames": args.benchmark,
+                    "pipelined": False,
+                    "median_total_ms": round(med_ms, 3),
+                    "median_fps": round(1000.0 / med_ms, 2),
+                    "median_fpga_nn_hw_ms": round(float(np.median(nn_hw)), 3),
+                    "median_fpga_postproc_hw_ms": round(float(np.median(pp_hw)), 3),
+                    "speedup_vs_arm_cpu_baseline": round(1015.73 / med_ms, 2),
+                }
             print(json.dumps(stats, indent=2))
             if args.save_stats:
                 args.save_stats.write_text(json.dumps(stats, indent=2) + "\n")
