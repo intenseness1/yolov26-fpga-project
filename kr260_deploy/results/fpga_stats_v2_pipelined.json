@@ -1,0 +1,9 @@
+{
+  "frames": 100,
+  "pipelined": true,
+  "avg_ms_per_frame": 178.15,
+  "throughput_fps": 5.61,
+  "median_fpga_nn_hw_ms": 154.647,
+  "median_fpga_postproc_hw_ms": 8.324,
+  "speedup_vs_arm_cpu_baseline": 5.7
+}
