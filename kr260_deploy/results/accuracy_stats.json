@@ -1,0 +1,24 @@
+{
+  "num_images": 25,
+  "conf_thresh": 0.25,
+  "fp32_detections": 67,
+  "int8_detections": 27,
+  "matched_detections_iou50": 25,
+  "detection_recall_vs_fp32": 0.3731,
+  "detection_precision_vs_fp32": 0.9259,
+  "mean_box_iou": 0.9462,
+  "mean_mask_iou": 0.9125,
+  "mean_output_cosine_similarity": {
+    "box_p3": 0.96195,
+    "cls_p3": 0.99794,
+    "coeff_p3": 0.98277,
+    "box_p4": 0.95903,
+    "cls_p4": 0.98408,
+    "coeff_p4": 0.95617,
+    "box_p5": 0.96437,
+    "cls_p5": 0.98013,
+    "coeff_p5": 0.93204,
+    "proto": 0.94261
+  },
+  "overall_mean_cosine_similarity": 0.96611
+}

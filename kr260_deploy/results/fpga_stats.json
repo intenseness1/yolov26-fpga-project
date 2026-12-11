@@ -1,9 +1,110 @@
 {
   "frames": 100,
   "pipelined": false,
-  "median_total_ms": 86.569,
-  "median_fps": 11.55,
+  "mmap_zero_copy": true,
+  "preproc_mode": "fpga",
+  "conf_thresh": 0.25,
+  "median_total_ms": 86.4,
+  "mean_total_ms": 86.435,
+  "median_fps": 11.57,
+  "mean_fps": 11.57,
   "median_fpga_nn_hw_ms": 42.126,
-  "median_fpga_postproc_hw_ms": 8.251,
-  "speedup_vs_arm_cpu_baseline": 11.73
+  "median_fpga_postproc_hw_ms": 8.25,
+  "speedup_vs_arm_cpu_baseline": 11.76,
+  "total_ms_dist": {
+    "min": 86.202,
+    "mean": 86.435,
+    "median": 86.4,
+    "p95": 86.738,
+    "p99": 87.005,
+    "max": 87.984,
+    "std": 0.217
+  },
+  "stage_breakdown_ms": {
+    "cpu_letterbox_ms": {
+      "min": 4.805,
+      "mean": 4.845,
+      "median": 4.843,
+      "p95": 4.88,
+      "p99": 4.899,
+      "max": 4.913,
+      "std": 0.018
+    },
+    "preproc_quant_ms": {
+      "min": 6.67,
+      "mean": 6.753,
+      "median": 6.737,
+      "p95": 6.95,
+      "p99": 7.035,
+      "max": 7.084,
+      "std": 0.076
+    },
+    "fpga_preproc_hw_ms": {
+      "min": 1.025,
+      "mean": 1.044,
+      "median": 1.044,
+      "p95": 1.061,
+      "p99": 1.064,
+      "max": 1.067,
+      "std": 0.011
+    },
+    "fpga_nn_total_ms": {
+      "min": 42.165,
+      "mean": 42.19,
+      "median": 42.188,
+      "p95": 42.211,
+      "p99": 42.232,
+      "max": 42.246,
+      "std": 0.015
+    },
+    "fpga_nn_hw_ms": {
+      "min": 42.103,
+      "mean": 42.126,
+      "median": 42.126,
+      "p95": 42.144,
+      "p99": 42.159,
+      "max": 42.163,
+      "std": 0.013
+    },
+    "cpu_decode_ms": {
+      "min": 19.107,
+      "mean": 19.257,
+      "median": 19.228,
+      "p95": 19.504,
+      "p99": 19.593,
+      "max": 20.575,
+      "std": 0.169
+    },
+    "fpga_postproc_total_ms": {
+      "min": 13.306,
+      "mean": 13.39,
+      "median": 13.376,
+      "p95": 13.502,
+      "p99": 13.563,
+      "max": 13.608,
+      "std": 0.056
+    },
+    "fpga_postproc_hw_ms": {
+      "min": 8.226,
+      "mean": 8.25,
+      "median": 8.25,
+      "p95": 8.268,
+      "p99": 8.274,
+      "max": 8.283,
+      "std": 0.011
+    }
+  },
+  "stage_share_pct": {
+    "cpu_letterbox_ms": 5.61,
+    "preproc_quant_ms": 7.8,
+    "fpga_nn_total_ms": 48.83,
+    "cpu_decode_ms": 22.25,
+    "fpga_postproc_total_ms": 15.48
+  },
+  "detections": {
+    "mean": 3.0,
+    "min": 3,
+    "max": 3,
+    "frames_with_detections": 100
+  }
 }

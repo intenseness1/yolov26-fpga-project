@@ -1,0 +1,14 @@
+{
+  "sensor": "ina260_u14 (KR260 12V carrier rail)",
+  "idle_board_watts": 3.64,
+  "fpga_pipelined_watts": 4.564,
+  "fpga_dynamic_watts": 0.924,
+  "fpga_fps": 20.6,
+  "fpga_fps_per_watt_total": 4.514,
+  "fpga_mj_per_frame_total": 221.5,
+  "arm_cpu_watts": 3.766,
+  "arm_cpu_fps": 0.97,
+  "arm_cpu_fps_per_watt_total": 0.258,
+  "arm_cpu_mj_per_frame_total": 3882.8,
+  "energy_efficiency_gain": 17.53
+}

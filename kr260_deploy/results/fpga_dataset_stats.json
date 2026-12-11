@@ -1,0 +1,111 @@
+{
+  "frames": 128,
+  "pipelined": false,
+  "mmap_zero_copy": true,
+  "preproc_mode": "fpga",
+  "conf_thresh": 0.25,
+  "median_total_ms": 76.995,
+  "mean_total_ms": 75.207,
+  "median_fps": 12.99,
+  "mean_fps": 13.3,
+  "median_fpga_nn_hw_ms": 42.129,
+  "median_fpga_postproc_hw_ms": 4.629,
+  "speedup_vs_arm_cpu_baseline": 13.19,
+  "total_ms_dist": {
+    "min": 68.105,
+    "mean": 75.207,
+    "median": 76.995,
+    "p95": 82.487,
+    "p99": 85.123,
+    "max": 85.238,
+    "std": 5.289
+  },
+  "stage_breakdown_ms": {
+    "cpu_letterbox_ms": {
+      "min": 0.505,
+      "mean": 0.801,
+      "median": 0.764,
+      "p95": 1.081,
+      "p99": 1.142,
+      "max": 1.403,
+      "std": 0.153
+    },
+    "preproc_quant_ms": {
+      "min": 6.671,
+      "mean": 6.773,
+      "median": 6.767,
+      "p95": 6.855,
+      "p99": 6.899,
+      "max": 7.46,
+      "std": 0.077
+    },
+    "fpga_preproc_hw_ms": {
+      "min": 1.026,
+      "mean": 1.045,
+      "median": 1.044,
+      "p95": 1.062,
+      "p99": 1.063,
+      "max": 1.065,
+      "std": 0.011
+    },
+    "fpga_nn_total_ms": {
+      "min": 42.154,
+      "mean": 42.184,
+      "median": 42.183,
+      "p95": 42.203,
+      "p99": 42.222,
+      "max": 42.34,
+      "std": 0.019
+    },
+    "fpga_nn_hw_ms": {
+      "min": 42.106,
+      "mean": 42.129,
+      "median": 42.129,
+      "p95": 42.144,
+      "p99": 42.157,
+      "max": 42.259,
+      "std": 0.016
+    },
+    "cpu_decode_ms": {
+      "min": 18.466,
+      "mean": 18.938,
+      "median": 18.889,
+      "p95": 19.507,
+      "p99": 20.134,
+      "max": 20.52,
+      "std": 0.316
+    },
+    "fpga_postproc_total_ms": {
+      "min": 0.037,
+      "mean": 6.511,
+      "median": 8.307,
+      "p95": 13.432,
+      "p99": 15.859,
+      "max": 15.963,
+      "std": 5.065
+    },
+    "fpga_postproc_hw_ms": {
+      "min": 0.0,
+      "mean": 3.782,
+      "median": 4.629,
+      "p95": 8.264,
+      "p99": 10.021,
+      "max": 10.08,
+      "std": 3.038
+    }
+  },
+  "stage_share_pct": {
+    "cpu_letterbox_ms": 0.99,
+    "preproc_quant_ms": 8.79,
+    "fpga_nn_total_ms": 54.79,
+    "cpu_decode_ms": 24.53,
+    "fpga_postproc_total_ms": 10.79
+  },
+  "detections": {
+    "mean": 1.08,
+    "min": 0,
+    "max": 4,
+    "frames_with_detections": 83
+  },
+  "dataset_dir": "/home/ubuntu/yolo26_fpga/calib_images"
+}

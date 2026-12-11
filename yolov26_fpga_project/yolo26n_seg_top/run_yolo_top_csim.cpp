@@ -52,7 +52,8 @@ int main(int argc, char** argv) {
     auto t0 = std::chrono::steady_clock::now();
     yolo26n_seg_top(act_ddr.data(), ops_u32.data(), weights_256.data(), weights_dw.data(),
                     bias_folded.data(), requant_m.data(), requant_shift.data(),
-                    silu_luts.data(), res_luts.data(), num_ops);
+                    reinterpret_cast<const uint32_t*>(silu_luts.data()),
+                    reinterpret_cast<const uint32_t*>(res_luts.data()), num_ops);
     auto t1 = std::chrono::steady_clock::now();
     const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
     std::cout << "Executed " << num_ops << " ops on yolo26n_seg_top in " << ms << " ms (host C++)\n";
