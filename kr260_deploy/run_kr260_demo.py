@@ -557,10 +557,76 @@ def draw_overlay(canvas: np.ndarray, boxes, scores, clss, masks) -> np.ndarray:
     return vis
 
 
+def _dist_stats(vals) -> dict:
+    arr = np.asarray(vals, dtype=np.float64)
+    return {
+        "min": round(float(np.min(arr)), 3),
+        "mean": round(float(np.mean(arr)), 3),
+        "median": round(float(np.median(arr)), 3),
+        "p95": round(float(np.percentile(arr, 95)), 3),
+        "p99": round(float(np.percentile(arr, 99)), 3),
+        "max": round(float(np.max(arr)), 3),
+        "std": round(float(np.std(arr)), 3),
+    }
+
+
+def _summarize_timings(all_t: list, det_counts: list, runner: Kr260Yolo26, conf: float) -> dict:
+    totals = [x["total_ms"] for x in all_t]
+    med_ms = float(np.median(totals))
+    mean_ms = float(np.mean(totals))
+    stage_keys = [
+        "cpu_letterbox_ms",
+        "preproc_quant_ms",
+        "fpga_preproc_hw_ms",
+        "fpga_nn_total_ms",
+        "fpga_nn_hw_ms",
+        "cpu_decode_ms",
+        "fpga_postproc_total_ms",
+        "fpga_postproc_hw_ms",
+    ]
+    stage_breakdown = {}
+    for k in stage_keys:
+        vals = [x[k] for x in all_t if k in x]
+        if vals:
+            stage_breakdown[k] = _dist_stats(vals)
+
+    # Non-overlapping end-to-end stage shares (sum ~= 100%)
+    e2e_keys = ["cpu_letterbox_ms", "preproc_quant_ms", "fpga_nn_total_ms", "cpu_decode_ms", "fpga_postproc_total_ms"]
+    stage_share_pct = {
+        k: round(100.0 * float(np.median([x.get(k, 0.0) for x in all_t])) / med_ms, 2)
+        for k in e2e_keys
+    }
+
+    return {
+        "frames": len(all_t),
+        "pipelined": False,
+        "mmap_zero_copy": runner.arena_mm is not None,
+        "preproc_mode": "fpga" if runner.use_fpga_preproc else "cpu",
+        "conf_thresh": conf,
+        "median_total_ms": round(med_ms, 3),
+        "mean_total_ms": round(mean_ms, 3),
+        "median_fps": round(1000.0 / med_ms, 2),
+        "mean_fps": round(1000.0 / mean_ms, 2),
+        "median_fpga_nn_hw_ms": round(float(np.median([x["fpga_nn_hw_ms"] for x in all_t])), 3),
+        "median_fpga_postproc_hw_ms": round(float(np.median([x["fpga_postproc_hw_ms"] for x in all_t])), 3),
+        "speedup_vs_arm_cpu_baseline": round(1015.73 / med_ms, 2),
+        "total_ms_dist": _dist_stats(totals),
+        "stage_breakdown_ms": stage_breakdown,
+        "stage_share_pct": stage_share_pct,
+        "detections": {
+            "mean": round(float(np.mean(det_counts)), 2),
+            "min": int(np.min(det_counts)),
+            "max": int(np.max(det_counts)),
+            "frames_with_detections": int(sum(1 for c in det_counts if c > 0)),
+        },
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--bundle", type=Path, required=True, help="Path to yolo_top_bundle directory")
-    ap.add_argument("--image", type=Path, required=True, help="Input image (e.g. bus.jpg)")
+    ap.add_argument("--image", type=Path, default=None, help="Input image (e.g. bus.jpg)")
+    ap.add_argument("--image-dir", type=Path, default=None, help="Directory of test images for dataset benchmark")
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--benchmark", type=int, default=0, help="Run N frames and report FPS/latency")
     ap.add_argument("--save-vis", type=Path, default=None, help="Save annotated 320x320 PNG/JPG")
@@ -569,12 +635,41 @@ def main():
     ap.add_argument("--pipeline", action="store_true", help="Use 3-stage overlapped FPGA frame pipelining for --benchmark")
     args = ap.parse_args()
 
-    img = cv2.imread(str(args.image))
-    if img is None:
-        raise SystemExit(f"Cannot read image: {args.image}")
+    if args.image is None and args.image_dir is None:
+        raise SystemExit("Provide either --image or --image-dir")
 
     runner = Kr260Yolo26(args.bundle, use_fpga_preproc=not args.cpu_preproc)
     try:
+        if args.image_dir is not None:
+            paths = sorted(
+                p for p in args.image_dir.iterdir()
+                if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp"}
+            )
+            if not paths:
+                raise SystemExit(f"No images found in {args.image_dir}")
+            # Warmup on first image
+            img0 = cv2.imread(str(paths[0]))
+            for _ in range(3):
+                runner.infer_frame(img0, conf_thresh=args.conf)
+            all_t, det_counts = [], []
+            for p in paths:
+                im = cv2.imread(str(p))
+                if im is None:
+                    continue
+                _, boxes, _, _, _, t = runner.infer_frame(im, conf_thresh=args.conf)
+                all_t.append(t)
+                det_counts.append(len(boxes))
+            stats = _summarize_timings(all_t, det_counts, runner, args.conf)
+            stats["dataset_dir"] = str(args.image_dir)
+            print(json.dumps(stats, indent=2))
+            if args.save_stats:
+                args.save_stats.write_text(json.dumps(stats, indent=2) + "\n")
+            return
+
+        img = cv2.imread(str(args.image))
+        if img is None:
+            raise SystemExit(f"Cannot read image: {args.image}")
+
         canvas, boxes, scores, clss, masks, t = runner.infer_frame(img, conf_thresh=args.conf)
         print(f"Detected {len(boxes)} objects in {t['total_ms']:.2f} ms "
               f"(FPGA NN: {t['fpga_nn_hw_ms']:.2f} ms, FPGA postproc: {t['fpga_postproc_hw_ms']:.2f} ms)")
@@ -593,21 +688,16 @@ def main():
                 runner.infer_frame(img, conf_thresh=args.conf)
             if args.pipeline:
                 stats = runner.benchmark_pipelined(img, args.benchmark, conf_thresh=args.conf)
+                stats["mmap_zero_copy"] = runner.arena_mm is not None
+                stats["preproc_mode"] = "fpga" if runner.use_fpga_preproc else "cpu"
+                stats["conf_thresh"] = args.conf
             else:
-                all_t = [runner.infer_frame(img, conf_thresh=args.conf)[5] for _ in range(args.benchmark)]
-                totals = [x["total_ms"] for x in all_t]
-                nn_hw = [x["fpga_nn_hw_ms"] for x in all_t]
-                pp_hw = [x["fpga_postproc_hw_ms"] for x in all_t]
-                med_ms = float(np.median(totals))
-                stats = {
-                    "frames": args.benchmark,
-                    "pipelined": False,
-                    "median_total_ms": round(med_ms, 3),
-                    "median_fps": round(1000.0 / med_ms, 2),
-                    "median_fpga_nn_hw_ms": round(float(np.median(nn_hw)), 3),
-                    "median_fpga_postproc_hw_ms": round(float(np.median(pp_hw)), 3),
-                    "speedup_vs_arm_cpu_baseline": round(1015.73 / med_ms, 2),
-                }
+                all_t, det_counts = [], []
+                for _ in range(args.benchmark):
+                    _, b, _, _, _, ft = runner.infer_frame(img, conf_thresh=args.conf)
+                    all_t.append(ft)
+                    det_counts.append(len(b))
+                stats = _summarize_timings(all_t, det_counts, runner, args.conf)
             print(json.dumps(stats, indent=2))
             if args.save_stats:
                 args.save_stats.write_text(json.dumps(stats, indent=2) + "\n")
