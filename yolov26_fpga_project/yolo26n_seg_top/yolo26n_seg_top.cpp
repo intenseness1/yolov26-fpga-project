@@ -28,24 +28,37 @@ static int16_t local_res_lut[EPI_RES_LUT_SIZE];
 // Loads `npix` pixels, `nw` channel-blocks/pixel from `act_ddr[base_off + p*pitch + ch_off + b]`
 // into dense on-chip `dst_buf[p*nw + b]`. When `pitch == 0`, treats source as dense (`pitch = nw`).
 static void load_tensor_slice(
-    const word128_t* act_ddr,
-    uint32_t         base_off,
-    word128_t*       dst_buf,
-    uint32_t         npix,
-    uint32_t         src_pitch_w,
-    uint32_t         src_ch_off_w,
-    uint32_t         nw
+    const word128_t* __restrict__ act_ddr,
+    uint32_t                      base_off,
+    word128_t* __restrict__       dst_buf,
+    uint32_t                      npix,
+    uint32_t                      src_pitch_w,
+    uint32_t                      src_ch_off_w,
+    uint32_t                      nw
 ) {
 #pragma HLS INLINE off
     const uint32_t pitch = (src_pitch_w == 0u) ? nw : src_pitch_w;
-    LOAD_PIX:
-    for (uint32_t p = 0; p < npix; ++p) {
+    if (pitch == nw) {
+        const uint32_t                total   = npix * nw;
+        const word128_t* __restrict__ src_ptr = act_ddr + (base_off + src_ch_off_w);
+        LOAD_FLAT:
+        for (uint32_t i = 0; i < total; ++i) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=25600
+#pragma HLS PIPELINE II=1
+            dst_buf[i] = src_ptr[i];
+        }
+    } else {
+        LOAD_PIX:
+        for (uint32_t p = 0; p < npix; ++p) {
 #pragma HLS LOOP_TRIPCOUNT min=100 max=6400
-        LOAD_BLK:
-        for (uint32_t b = 0; b < nw; ++b) {
+            const word128_t* __restrict__ src_row = act_ddr + (base_off + p * pitch + src_ch_off_w);
+            const uint32_t                dst_row = p * nw;
+            LOAD_BLK:
+            for (uint32_t b = 0; b < nw; ++b) {
 #pragma HLS LOOP_TRIPCOUNT min=1 max=16
 #pragma HLS PIPELINE II=1
-            dst_buf[p * nw + b] = act_ddr[base_off + p * pitch + src_ch_off_w + b];
+                dst_buf[dst_row + b] = src_row[b];
+            }
         }
     }
 }
@@ -53,50 +66,65 @@ static void load_tensor_slice(
 // Stores dense on-chip `src_buf[p*nw + b]` into `act_ddr[base_off + p*pitch + ch_off + b]`.
 // When `pitch == 0`, writes densely (`pitch = nw`).
 static void store_tensor_slice(
-    word128_t*       act_ddr,
-    uint32_t         base_off,
-    const word128_t* src_buf,
-    uint32_t         npix,
-    uint32_t         dst_pitch_w,
-    uint32_t         dst_ch_off_w,
-    uint32_t         nw
+    word128_t* __restrict__       act_ddr,
+    uint32_t                      base_off,
+    const word128_t* __restrict__ src_buf,
+    uint32_t                      npix,
+    uint32_t                      dst_pitch_w,
+    uint32_t                      dst_ch_off_w,
+    uint32_t                      nw
 ) {
 #pragma HLS INLINE off
     const uint32_t pitch = (dst_pitch_w == 0u) ? nw : dst_pitch_w;
-    STORE_PIX:
-    for (uint32_t p = 0; p < npix; ++p) {
+    if (pitch == nw) {
+        const uint32_t          total   = npix * nw;
+        word128_t* __restrict__ dst_ptr = act_ddr + (base_off + dst_ch_off_w);
+        STORE_FLAT:
+        for (uint32_t i = 0; i < total; ++i) {
+#pragma HLS LOOP_TRIPCOUNT min=100 max=25600
+#pragma HLS PIPELINE II=1
+            dst_ptr[i] = src_buf[i];
+        }
+    } else {
+        STORE_PIX:
+        for (uint32_t p = 0; p < npix; ++p) {
 #pragma HLS LOOP_TRIPCOUNT min=100 max=6400
-        STORE_BLK:
-        for (uint32_t b = 0; b < nw; ++b) {
+            word128_t* __restrict__ dst_row = act_ddr + (base_off + p * pitch + dst_ch_off_w);
+            const uint32_t          src_row = p * nw;
+            STORE_BLK:
+            for (uint32_t b = 0; b < nw; ++b) {
 #pragma HLS LOOP_TRIPCOUNT min=1 max=16
 #pragma HLS PIPELINE II=1
-            act_ddr[base_off + p * pitch + dst_ch_off_w + b] = src_buf[p * nw + b];
+                dst_row[b] = src_buf[src_row + b];
+            }
         }
     }
 }
 
 // Loads 1024-entry SiLU LUT and/or 256-entry residual rescale LUT into on-chip BRAM caches.
 static void load_op_luts(
-    const int8_t*  silu_luts,
-    const int16_t* res_luts,
-    uint32_t       silu_off,
-    uint32_t       res_off,
-    bool           need_silu,
-    bool           need_res
+    const int8_t* __restrict__  silu_luts,
+    const int16_t* __restrict__ res_luts,
+    uint32_t                    silu_off,
+    uint32_t                    res_off,
+    bool                        need_silu,
+    bool                        need_res
 ) {
 #pragma HLS INLINE off
     if (need_silu) {
+        const int8_t* __restrict__ silu_ptr = silu_luts + silu_off;
         LOAD_SILU:
         for (uint32_t i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
 #pragma HLS PIPELINE II=1
-            local_silu_lut[i] = silu_luts[silu_off + i];
+            local_silu_lut[i] = silu_ptr[i];
         }
     }
     if (need_res) {
+        const int16_t* __restrict__ res_ptr = res_luts + res_off;
         LOAD_RES:
         for (uint32_t i = 0; i < EPI_RES_LUT_SIZE; ++i) {
 #pragma HLS PIPELINE II=1
-            local_res_lut[i] = res_luts[res_off + i];
+            local_res_lut[i] = res_ptr[i];
         }
     }
 }
@@ -660,15 +688,15 @@ void yolo26n_seg_top(
     uint32_t          num_ops
 ) {
     // 3 width-matched AXI4 master bundles: 128-bit act/DW, 256-bit dense weights, 32-bit params/LUTs/ops
-#pragma HLS INTERFACE m_axi port=act_ddr       offset=slave bundle=gmem_act  depth=32768 num_read_outstanding=32 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=act_ddr       offset=slave bundle=gmem_act  depth=32768 num_read_outstanding=32 max_read_burst_length=64 num_write_outstanding=32 max_write_burst_length=64
 #pragma HLS INTERFACE m_axi port=weights_dw    offset=slave bundle=gmem_act  depth=512
 #pragma HLS INTERFACE m_axi port=weights_256   offset=slave bundle=gmem_w256 depth=4096  num_read_outstanding=32 max_read_burst_length=64
-#pragma HLS INTERFACE m_axi port=ops_u32       offset=slave bundle=gmem_par  depth=216   max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par  depth=256   max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=ops_u32       offset=slave bundle=gmem_par  depth=216   max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par  depth=256   max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
 
     // AXI4-Lite control registers (base addresses + op count + ap_start/ap_done)
 #pragma HLS INTERFACE s_axilite port=act_ddr

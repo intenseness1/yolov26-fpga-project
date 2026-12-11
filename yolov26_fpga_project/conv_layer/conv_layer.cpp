@@ -130,15 +130,51 @@ void conv_mac16_x2(
     sum1 = s1;
 }
 
+static constexpr uint32_t STRIP_ROW_WORDS = 320u;
+static constexpr uint32_t STRIP_WORDS     = WIN_DIM * STRIP_ROW_WORDS; // 9 * 320 = 2880 words (2 URAMs)
+
+// Burst-loads `win_dim` contiguous input rows for a tile row into on-chip `strip_buf`.
+// Eliminates per-tile random DDR4 reads on L0 (320x320x3): 40 tile rows -> ~360 320-word AXI bursts
+// instead of 129,600 single-word DDR4 reads.
+void conv3x3_load_strip(
+    const word128_t*  input,
+    word128_t         strip_buf[STRIP_WORDS],
+    uint16_t          row,
+    const Conv3x3Cfg& cfg
+) {
+#pragma HLS INLINE off
+    const uint32_t ic_blks   = (cfg.ic + GEMM_IC_LANES - 1u) / GEMM_IC_LANES;
+    const uint32_t row_words = static_cast<uint32_t>(cfg.in_dim) * ic_blks;
+    const uint8_t  win_dim   = cfg.stride * (TILE_FACTOR - 1) + KERNEL;
+
+    STRIP_WY:
+    for (uint8_t wy = 0; wy < win_dim; ++wy) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
+        const int iy = static_cast<int>(cfg.stride * row) + static_cast<int>(wy) - 1;
+        if (iy >= 0 && iy < static_cast<int>(cfg.in_dim)) {
+            const uint32_t ddr_base = static_cast<uint32_t>(iy) * row_words;
+            const uint32_t dst_base = static_cast<uint32_t>(wy) * STRIP_ROW_WORDS;
+            STRIP_BURST:
+            for (uint32_t x = 0; x < row_words; ++x) {
+#pragma HLS LOOP_TRIPCOUNT min=64 max=320
+#pragma HLS PIPELINE II=1
+                strip_buf[dst_base + x] = input[ddr_base + x];
+            }
+        }
+    }
+}
+
 // Copies the input window of the output tile at (row, col) into on-chip
 // `in_win[wy*WIN_DIM + wx][ic_blk]`, so each input word is read once per tile.
 // Positions past the bottom/right edge of the image are zero.
 void conv3x3_load_window(
     const word128_t*  input,
     const word128_t*  uram_input,
+    const word128_t   strip_buf[STRIP_WORDS],
     word128_t         in_win[WIN_PIXELS][CONV_MAX_IC_BLKS],
     uint16_t          row,
     uint16_t          col,
+    bool              use_strip,
     const Conv3x3Cfg& cfg
 ) {
 #pragma HLS INLINE off
@@ -168,6 +204,25 @@ void conv3x3_load_window(
                         inside ? (static_cast<uint32_t>(iy) * cfg.in_dim + static_cast<uint32_t>(ix)) : 0;
                     in_win[wy * WIN_DIM + wx][ic_blk] =
                         inside ? uram_input[pix_idx * ic_blks + ic_blk] : zp_word;
+                }
+            }
+        }
+    } else if (use_strip) {
+        for (uint8_t wy = 0; wy < win_dim; ++wy) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
+            const uint32_t strip_row_base = static_cast<uint32_t>(wy) * STRIP_ROW_WORDS;
+            for (uint8_t wx = 0; wx < win_dim; ++wx) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
+                for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
+#pragma HLS PIPELINE II=1
+#pragma HLS LOOP_TRIPCOUNT min=1 max=4
+                    const int iy = static_cast<int>(cfg.stride * row) + static_cast<int>(wy) - 1;
+                    const int ix = static_cast<int>(cfg.stride * col) + static_cast<int>(wx) - 1;
+                    const bool inside = (iy >= 0) && (iy < static_cast<int>(cfg.in_dim)) &&
+                                        (ix >= 0) && (ix < static_cast<int>(cfg.in_dim));
+                    const uint32_t strip_idx =
+                        strip_row_base + (inside ? (static_cast<uint32_t>(ix) * ic_blks + ic_blk) : 0u);
+                    in_win[wy * WIN_DIM + wx][ic_blk] = inside ? strip_buf[strip_idx] : zp_word;
                 }
             }
         }
@@ -206,11 +261,13 @@ void conv3x3_load_window(
 void conv3x3_tile(
     const word128_t*  input,
     const word128_t*  uram_input,
+    const word128_t   strip_buf[STRIP_WORDS],
     const word128_t   weight_buf[WEIGHT_WORDS][GEMM_OC_LANES],
     acc_t             acc_tile[TILE_PIXELS][GEMM_OC_LANES],
     uint16_t          row,
     uint16_t          col,
     bool              do_compute,
+    bool              use_strip,
     const Conv3x3Cfg& cfg
 ) {
 #pragma HLS INLINE off
@@ -225,7 +282,7 @@ void conv3x3_tile(
     // Cyclic factor=3 on dim=1 guarantees 2 simultaneous reads (wx0 and wx0+stride)
     // land in distinct BRAM banks for both stride=1 (+1 mod 3 != 0) and stride=2 (+2 mod 3 != 0).
 #pragma HLS ARRAY_PARTITION variable=in_win cyclic factor=3 dim=1
-    conv3x3_load_window(input, uram_input, in_win, row, col, cfg);
+    conv3x3_load_window(input, uram_input, strip_buf, in_win, row, col, use_strip, cfg);
 
     acc_t acc_reg0[GEMM_OC_LANES];
     acc_t acc_reg1[GEMM_OC_LANES];
@@ -372,6 +429,7 @@ void conv3x3_writeback_tile(
 void conv3x3_pingpong_step(
     const word128_t*   input,
     const word128_t*   uram_input,
+    const word128_t    strip_buf[STRIP_WORDS],
     const word128_t    weight_buf[WEIGHT_WORDS][GEMM_OC_LANES],
     acc_t              fill_buf[TILE_PIXELS][GEMM_OC_LANES],
     const acc_t        drain_buf[TILE_PIXELS][GEMM_OC_LANES],
@@ -390,12 +448,13 @@ void conv3x3_pingpong_step(
     bool               do_fill,
     bool               do_drain,
     bool               do_write,
+    bool               use_strip,
     const Conv3x3Cfg&  cfg
 ) {
 #pragma HLS INLINE off
 #pragma HLS DATAFLOW
 
-    conv3x3_tile(input, uram_input, weight_buf, fill_buf, fill_row, fill_col, do_fill, cfg);
+    conv3x3_tile(input, uram_input, strip_buf, weight_buf, fill_buf, fill_row, fill_col, do_fill, use_strip, cfg);
     conv3x3_epilogue_tile(
         drain_buf, bias_tile, m_tile, shift_tile, silu_buf, fill_out,
         do_drain
@@ -456,6 +515,12 @@ void conv3x3_silu(
 #pragma HLS ARRAY_PARTITION variable=m_tile cyclic factor=2
 #pragma HLS ARRAY_PARTITION variable=shift_tile cyclic factor=2
 
+    // On-chip 9-row horizontal strip buffer for DDR-input conv3x3 (L0: 320x320x3) -> 2 URAMs.
+    word128_t strip_buf[STRIP_WORDS];
+#pragma HLS BIND_STORAGE variable=strip_buf type=ram_2p impl=uram
+
+    const uint32_t ic_blks       = (cfg.ic + GEMM_IC_LANES - 1u) / GEMM_IC_LANES;
+    const bool     use_strip     = (!cfg.use_uram_in) && (static_cast<uint32_t>(cfg.in_dim) * ic_blks <= STRIP_ROW_WORDS);
     const uint32_t oc_tiles      = (cfg.oc + GEMM_OC_LANES - 1) / GEMM_OC_LANES;
     const uint32_t tiles_per_dim = (cfg.out_dim + TILE_FACTOR - 1) / TILE_FACTOR;
     const uint32_t num_tiles     = tiles_per_dim * tiles_per_dim;
@@ -483,21 +548,25 @@ void conv3x3_silu(
             const bool do_drain = (t > 0) && (t <= num_tiles);
             const bool do_write = (t > 1);
 
+            if (use_strip && do_fill && (fill_col == 0)) {
+                conv3x3_load_strip(input, strip_buf, fill_row, cfg);
+            }
+
             if (t & 1) {
                 conv3x3_pingpong_step(
-                    input, uram_input, weight_buf, acc_buf1, acc_buf0,
+                    input, uram_input, strip_buf, weight_buf, acc_buf1, acc_buf0,
                     bias_tile, m_tile, shift_tile, silu_buf,
                     out_buf0, out_buf1, output,
                     oc_tile, fill_row, fill_col, write_row, write_col,
-                    do_fill, do_drain, do_write, cfg
+                    do_fill, do_drain, do_write, use_strip, cfg
                 );
             } else {
                 conv3x3_pingpong_step(
-                    input, uram_input, weight_buf, acc_buf0, acc_buf1,
+                    input, uram_input, strip_buf, weight_buf, acc_buf0, acc_buf1,
                     bias_tile, m_tile, shift_tile, silu_buf,
                     out_buf1, out_buf0, output,
                     oc_tile, fill_row, fill_col, write_row, write_col,
-                    do_fill, do_drain, do_write, cfg
+                    do_fill, do_drain, do_write, use_strip, cfg
                 );
             }
 
