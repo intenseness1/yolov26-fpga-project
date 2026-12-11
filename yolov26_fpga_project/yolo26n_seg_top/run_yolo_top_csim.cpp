@@ -1,5 +1,5 @@
 // Host C++ runner: loads model_export/yolo_top_bundle/*.bin + an INT8 input tensor,
-// executes the full 169-op YOLO26n-seg graph through synthesizable `yolo26n_seg_top`,
+// executes the full YOLO26n-seg graph through synthesizable `yolo26n_seg_top`,
 // and dumps the activation arena (outputs) to disk for Python decode & PyTorch comparison.
 
 #include "yolo26n_seg_top.h"

@@ -1,7 +1,7 @@
 # Integrated KR260 Block Design for YOLO26n-seg (320x320 INT8)
 # Wires:
-#   - yolo26n_seg_top            @ 150 MHz (pl_clk0), HP0 (act+par) + HP1 (w256)
-#   - mask_proto_gemm            @ 100 MHz (pl_clk1), HP2
+#   - yolo26n_seg_top            @ 166.67 MHz (pl_clk0), HP0 (act+par) + HP1 (w256)
+#   - mask_proto_gemm_optimized  @ 100 MHz (pl_clk1), HP2
 #   - mask_upsample_bin_optimized @ 100 MHz (pl_clk1), HP2
 #   - norm_quant_stream_optimized @ 100 MHz (pl_clk1), HP2 (when INCLUDE_PREPROC=1)
 
@@ -74,12 +74,12 @@ if {$include_preproc} {
     connect_bd_intf_net [get_bd_intf_pins control/M03_AXI] [get_bd_intf_pins norm_quant/s_axi_control]
 }
 
-# DDR HP0 (150 MHz): yolo activations + params
+# DDR HP0 (PL0): yolo activations + params
 connect_bd_intf_net [get_bd_intf_pins yolo/m_axi_gmem_act] [get_bd_intf_pins ddr_hp0/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins yolo/m_axi_gmem_par] [get_bd_intf_pins ddr_hp0/S01_AXI]
 connect_bd_intf_net [get_bd_intf_pins ddr_hp0/M00_AXI] [get_bd_intf_pins ps/S_AXI_HP0_FPD]
 
-# DDR HP1 (150 MHz): yolo 256-bit weights
+# DDR HP1 (PL0): yolo 256-bit weights
 connect_bd_intf_net [get_bd_intf_pins yolo/m_axi_gmem_w256] [get_bd_intf_pins ddr_hp1/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins ddr_hp1/M00_AXI] [get_bd_intf_pins ps/S_AXI_HP1_FPD]
 

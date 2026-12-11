@@ -1,28 +1,36 @@
-# `model_export/` — Offline INT8 Quantization & Hardware Weight Packer
+# Offline INT8 quantization and model packing
 
-Self-contained offline pipeline for converting `yolo26n-seg.pt` (`320×320`) into
-the exact packed binary tensors, folded biases, fixed-point requantization scales,
-and lookup tables consumed by `yolov26_fpga_project/gemm_engine/` (and `conv3x3_engine`).
+The exporter calibrates the 320×320 model, folds Conv + BatchNorm and activation zero points, computes per-channel fixed-point requantization, and builds the SiLU and residual lookup tables. It packs the weights and the 224-op schedule for `yolo26n_seg_top`. The generated `yolo_top_bundle/` contains the runtime manifest and binary tensors transferred to the KR260.
 
-## Files
-- `export_int8_model.py` — Runs PTQ calibration, folds `Conv + BatchNorm2d` and input
-  zero-points into `int32` biases, computes per-channel `(M_q16, shift)`, builds
-  1024-entry quantized SiLU LUTs, splits `Proto26.upsample` (`Deconv 2×2`) into 4
-  dense `1×1` passes, packs DDR4 256-bit weight bursts, and generates `manifest.json`
-  and `layer_configs.h`.
-- `verify_export.py` — Unpacks `weights_1x1_ddr.bin` and simulates the exact
-  `conv1x1_gemm_engine` + `epilogue_int8.h` integer math against PyTorch FP32
-  outputs (reporting MAE, MaxErr, and cosine similarity).
+## Generate the model bundle
 
-## Usage
-```zsh
-# Export INT8 binaries + manifest + layer_configs.h
-python model_export/export_int8_model.py \
-  --checkpoint reference/outputs/yolo26n-seg.pt \
-  --calib-images reference/examples/bus.jpg
+From the repository root, use a Python environment with the [reference dependencies](../reference/requirements.txt) and `requests`. The calibration helper downloads the COCO128-Seg images used in the reported runs.
 
-# Verify exported 1x1 layers against PyTorch FP32
-python model_export/verify_export.py \
-  --checkpoint reference/outputs/yolo26n-seg.pt \
-  --image reference/examples/bus.jpg
+```bash
+python -m pip install -r reference/requirements.txt requests
+python model_export/download_calib_images.py
+python model_export/export_int8_model.py --calib-images model_export/calib_images
 ```
+
+Pass `--pack-only` to regenerate the runtime bundle from an existing calibration export. The exporter defaults to the checked-in `reference/outputs/yolo26n-seg.pt` checkpoint.
+
+## Reproduce the FP32 agreement check
+
+Compile the native end-to-end runner from the repository root with a C++17 compiler.
+
+```bash
+c++ -std=c++17 -O2 -Iyolov26_fpga_project \
+    yolov26_fpga_project/yolo26n_seg_top/run_yolo_top_csim.cpp \
+    yolov26_fpga_project/yolo26n_seg_top/yolo26n_seg_top.cpp \
+    yolov26_fpga_project/conv_layer/conv_layer.cpp \
+    yolov26_fpga_project/gemm_engine/gemm_engine.cpp \
+    yolov26_fpga_project/sppf_block/sppf.cpp \
+    yolov26_fpga_project/spatial_ops/spatial_ops.cpp \
+    -o /tmp/run_yolo_top_csim
+python model_export/evaluate_agreement.py --csim /tmp/run_yolo_top_csim \
+    --output /tmp/accuracy_stats.json
+```
+
+The evaluation uses `bus.jpg` and the first 24 calibration JPGs in filename order. It compares the ten dequantized output tensors with FP32 PyTorch and performs one-to-one, class-aware detection matching at confidence 0.25 and box IoU ≥ 0.5. The [saved results](../kr260_deploy/results/accuracy_stats.json) report similarity, agreement precision and recall, and mean box and mask IoU for matched detections. This is a software C++ simulation comparison against FP32 on the calibration sample.
+
+Use `verify_export.py` for the standalone 1×1 layer export check.
