@@ -32,7 +32,7 @@ proc build_ip {top source cflags buffers controls} {
     close_project
 }
 
-build_ip mask_proto_gemm mask_proto_gemm.cpp "-std=c++14 -ffp-contract=off" \
+build_ip mask_proto_gemm_optimized mask_proto_gemm.cpp "-std=c++14 -ffp-contract=off" \
     {prototypes 204800 coefficients 9600 logits 1920000} {count}
 
 build_ip mask_upsample_bin_optimized mask_upsample_bin.cpp "-std=c++14 -ffp-contract=off" \

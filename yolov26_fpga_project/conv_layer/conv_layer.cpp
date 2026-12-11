@@ -135,6 +135,7 @@ void conv_mac16_x2(
 // Positions past the bottom/right edge of the image are zero.
 void conv3x3_load_window(
     const word128_t*  input,
+    const word128_t*  uram_input,
     word128_t         in_win[WIN_PIXELS][CONV_MAX_IC_BLKS],
     uint16_t          row,
     uint16_t          col,
@@ -165,8 +166,12 @@ void conv3x3_load_window(
                 const uint32_t pix_idx =
                     inside ? (static_cast<uint32_t>(iy) * cfg.in_dim + static_cast<uint32_t>(ix)) : 0;
 
-                in_win[wy * WIN_DIM + wx][ic_blk] =
-                    inside ? input[pix_idx * ic_blks + ic_blk] : zp_word;
+                word128_t val = zp_word;
+                if (inside) {
+                    val = cfg.use_uram_in ? uram_input[pix_idx * ic_blks + ic_blk]
+                                          : input[pix_idx * ic_blks + ic_blk];
+                }
+                in_win[wy * WIN_DIM + wx][ic_blk] = val;
             }
         }
     }
@@ -178,6 +183,7 @@ void conv3x3_load_window(
 // Pixels outside the output are computed too; writeback discards them.
 void conv3x3_tile(
     const word128_t*  input,
+    const word128_t*  uram_input,
     const word128_t   weight_buf[WEIGHT_WORDS][GEMM_OC_LANES],
     acc_t             acc_tile[TILE_PIXELS][GEMM_OC_LANES],
     uint16_t          row,
@@ -197,7 +203,7 @@ void conv3x3_tile(
     // Cyclic factor=3 on dim=1 guarantees 2 simultaneous reads (wx0 and wx0+stride)
     // land in distinct BRAM banks for both stride=1 (+1 mod 3 != 0) and stride=2 (+2 mod 3 != 0).
 #pragma HLS ARRAY_PARTITION variable=in_win cyclic factor=3 dim=1
-    conv3x3_load_window(input, in_win, row, col, cfg);
+    conv3x3_load_window(input, uram_input, in_win, row, col, cfg);
 
     acc_t acc_reg0[GEMM_OC_LANES];
     acc_t acc_reg1[GEMM_OC_LANES];
@@ -343,6 +349,7 @@ void conv3x3_writeback_tile(
 //   write back flush_out (two tiles behind, at (write_row, write_col)) -> output
 void conv3x3_pingpong_step(
     const word128_t*   input,
+    const word128_t*   uram_input,
     const word128_t    weight_buf[WEIGHT_WORDS][GEMM_OC_LANES],
     acc_t              fill_buf[TILE_PIXELS][GEMM_OC_LANES],
     const acc_t        drain_buf[TILE_PIXELS][GEMM_OC_LANES],
@@ -366,7 +373,7 @@ void conv3x3_pingpong_step(
 #pragma HLS INLINE off
 #pragma HLS DATAFLOW
 
-    conv3x3_tile(input, weight_buf, fill_buf, fill_row, fill_col, do_fill, cfg);
+    conv3x3_tile(input, uram_input, weight_buf, fill_buf, fill_row, fill_col, do_fill, cfg);
     conv3x3_epilogue_tile(
         drain_buf, bias_tile, m_tile, shift_tile, silu_buf, fill_out,
         do_drain
@@ -383,7 +390,8 @@ void conv3x3_silu(
     const uint8_t*    requant_shift,
     const int8_t      silu_lut[EPI_SILU_LUT_SIZE],
     word128_t*        output,
-    const Conv3x3Cfg& cfg
+    const Conv3x3Cfg& cfg,
+    const word128_t*  uram_input
 ) {
 // One datapath shared by the two ping-pong call sites below.
 #pragma HLS ALLOCATION function instances=conv3x3_pingpong_step limit=1
@@ -455,7 +463,7 @@ void conv3x3_silu(
 
             if (t & 1) {
                 conv3x3_pingpong_step(
-                    input, weight_buf, acc_buf1, acc_buf0,
+                    input, uram_input, weight_buf, acc_buf1, acc_buf0,
                     bias_tile, m_tile, shift_tile, silu_buf,
                     out_buf0, out_buf1, output,
                     oc_tile, fill_row, fill_col, write_row, write_col,
@@ -463,7 +471,7 @@ void conv3x3_silu(
                 );
             } else {
                 conv3x3_pingpong_step(
-                    input, weight_buf, acc_buf0, acc_buf1,
+                    input, uram_input, weight_buf, acc_buf0, acc_buf1,
                     bias_tile, m_tile, shift_tile, silu_buf,
                     out_buf1, out_buf0, output,
                     oc_tile, fill_row, fill_col, write_row, write_col,

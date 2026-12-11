@@ -134,6 +134,7 @@ struct Conv3x3Cfg {
     uint8_t  stride;       // 1 or 2
     int8_t   in_zp;        // quantized zero-point for pad=1 border
     bool     use_res_add;  // true: saturating residual add output[idx] += out_word
+    bool     use_uram_in;  // true: read input from on-chip uram_input instead of DDR input
 };
 
 // Loads one output-channel tile (16 output channels x ic input channels, max 8 KB)
@@ -181,7 +182,8 @@ void conv3x3_silu(
     const uint8_t*    requant_shift,
     const int8_t      silu_lut[EPI_SILU_LUT_SIZE],
     word128_t*        output,
-    const Conv3x3Cfg& cfg
+    const Conv3x3Cfg& cfg,
+    const word128_t*  uram_input = nullptr
 );
 
 #endif // GEMM_ENGINE_H

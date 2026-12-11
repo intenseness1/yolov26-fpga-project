@@ -16,7 +16,7 @@ set_property board_part xilinx.com:kr260_som:part0:2.0 [current_project]
 
 set ip_repos [list \
     $yolo_ip_dir \
-    [file join $hanuman_dir mask_proto_gemm solution impl ip] \
+    [file join $hanuman_dir mask_proto_gemm_optimized solution impl ip] \
     [file join $hanuman_dir mask_upsample_bin_optimized solution impl ip]]
 if {$include_preproc} {
     lappend ip_repos [file join $hanuman_dir norm_quant_stream_optimized solution impl ip]
@@ -43,7 +43,7 @@ set_property -dict [list \
 
 # Instantiate HLS accelerators
 create_bd_cell -type ip -vlnv xilinx.com:hls:yolo26n_seg_top:1.0 yolo
-create_bd_cell -type ip -vlnv xilinx.com:hls:mask_proto_gemm:1.0 gemm
+create_bd_cell -type ip -vlnv xilinx.com:hls:mask_proto_gemm_optimized:1.0 gemm
 create_bd_cell -type ip -vlnv xilinx.com:hls:mask_upsample_bin_optimized:1.0 upsample
 if {$include_preproc} {
     create_bd_cell -type ip -vlnv xilinx.com:hls:norm_quant_stream_optimized:1.0 norm_quant

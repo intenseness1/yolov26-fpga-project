@@ -122,6 +122,7 @@ static void run_gemm_engine(
 
 static void run_conv3x3_engine(
     const word128_t*  in_ddr,
+    const word128_t*  in_uram,
     const word256_t*  weights_256,
     const int32_t*    bias_folded,
     const uint16_t*   requant_m,
@@ -131,7 +132,7 @@ static void run_conv3x3_engine(
 ) {
 #pragma HLS INLINE off
     conv3x3_silu(in_ddr, weights_256, bias_folded, requant_m, requant_shift,
-                 local_silu_lut, out_buf, cfg);
+                 local_silu_lut, out_buf, cfg, in_uram);
 }
 
 static void run_spatial_engine(
@@ -164,12 +165,23 @@ static void exec_conv3x3(
     const YoloOpDesc& d
 ) {
 #pragma HLS INLINE
-    const uint32_t out_npix   = static_cast<uint32_t>(d.out_h) * d.out_w;
-    const uint32_t out_nw     = ceil_blks16(d.oc);
-    const bool     use_res    = (d.flags & YOLO_FLAG_RES_ADD) != 0u;
-    const bool     skip_store = (d.flags & YOLO_FLAG_SKIP_STORE) != 0u;
-    const bool     swap_pq    = (d.flags & YOLO_FLAG_SWAP_PQ) != 0u;
+    const uint32_t in_npix     = static_cast<uint32_t>(d.in_h) * d.in_w;
+    const uint32_t in_nw       = ceil_blks16(d.ic);
+    const uint32_t out_npix    = static_cast<uint32_t>(d.out_h) * d.out_w;
+    const uint32_t out_nw      = ceil_blks16(d.oc);
+    const bool     use_res     = (d.flags & YOLO_FLAG_RES_ADD) != 0u;
+    const bool     skip_load   = (d.flags & YOLO_FLAG_SKIP_LOAD) != 0u;
+    const bool     skip_store  = (d.flags & YOLO_FLAG_SKIP_STORE) != 0u;
+    const bool     swap_pq     = (d.flags & YOLO_FLAG_SWAP_PQ) != 0u;
+    const bool     use_uram_in = (in_npix * in_nw <= GEMM_MAX_ACT_WORDS);
 
+    if (use_uram_in && !skip_load) {
+        if (swap_pq) {
+            load_tensor_slice(act_ddr, d.in_a_off, bufQ, in_npix, d.src_pitch_w, 0u, in_nw);
+        } else {
+            load_tensor_slice(act_ddr, d.in_a_off, bufP, in_npix, d.src_pitch_w, 0u, in_nw);
+        }
+    }
     load_op_luts(silu_luts, res_luts, d.silu_lut_off, 0u, true, false);
     if (use_res) {
         if (swap_pq) {
@@ -187,16 +199,17 @@ static void exec_conv3x3(
     cfg.stride      = d.stride;
     cfg.in_zp       = d.in_zp;
     cfg.use_res_add = use_res;
+    cfg.use_uram_in = use_uram_in;
 
     if (swap_pq) {
-        run_conv3x3_engine(act_ddr + d.in_a_off, weights_256 + d.weight_off,
+        run_conv3x3_engine(act_ddr + d.in_a_off, bufQ, weights_256 + d.weight_off,
                            bias_folded + d.param_off, requant_m + d.param_off,
                            requant_shift + d.param_off, bufP, cfg);
         if (!skip_store) {
             store_tensor_slice(act_ddr, d.out_off, bufP, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
         }
     } else {
-        run_conv3x3_engine(act_ddr + d.in_a_off, weights_256 + d.weight_off,
+        run_conv3x3_engine(act_ddr + d.in_a_off, bufP, weights_256 + d.weight_off,
                            bias_folded + d.param_off, requant_m + d.param_off,
                            requant_shift + d.param_off, bufQ, cfg);
         if (!skip_store) {

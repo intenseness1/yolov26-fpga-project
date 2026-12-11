@@ -920,7 +920,7 @@ def pack_yolo_top_bundle(src_dir: Path, dst_dir: Path):
     _FLAG_SKIP_STORE = 0x08
     _FLAG_SWAP_PQ    = 0x10
     prod_ops = {_OP_CONV3X3, _OP_CONV1X1, _OP_DECONV2X2, _OP_DWCONV3X3, _OP_UPSAMPLE_2X, _OP_UPSAMPLE_4X, _OP_ELEM_ADD}
-    cons_ops = {_OP_CONV1X1, _OP_DECONV2X2, _OP_DWCONV3X3, _OP_UPSAMPLE_2X, _OP_UPSAMPLE_4X, _OP_ELEM_ADD}
+    cons_ops = {_OP_CONV3X3, _OP_CONV1X1, _OP_DECONV2X2, _OP_DWCONV3X3, _OP_UPSAMPLE_2X, _OP_UPSAMPLE_4X, _OP_ELEM_ADD}
     final_offs = {v["off"] for v in outputs.values()}
     skipped_loads, skipped_stores = 0, 0
     for i in range(len(ops) - 1):
@@ -930,10 +930,13 @@ def pack_yolo_top_bundle(src_dir: Path, dst_dir: Path):
         p_dst_ch_off = (p[4] >> 16) & 0xFFFF
         p_dst_pitch  = (p[5] >> 16) & 0xFFFF
         c_src_pitch  = c[5] & 0xFFFF
+        c_in_h, c_in_w = c[1] & 0xFFFF, (c[1] >> 16) & 0xFFFF
+        c_ic = c[3] & 0xFFFF
+        c_in_words = c_in_h * c_in_w * _ceil_blks16(c_ic)
         p_out_off, c_in_a_off = p[8], c[6]
         if (p_op in prod_ops and c_op in cons_ops and p_out_off == c_in_a_off
                 and p_dst_pitch == 0 and p_dst_ch_off == 0 and c_src_pitch == 0
-                and p_epi != _EPI_MAP["EPI_HEAD_FX16"]):
+                and c_in_words <= 25600 and p_epi != _EPI_MAP["EPI_HEAD_FX16"]):
             p_swap = 1 if (p_flags & _FLAG_SWAP_PQ) else 0
             c_swap = 1 - p_swap
             c_flags |= _FLAG_SKIP_LOAD
