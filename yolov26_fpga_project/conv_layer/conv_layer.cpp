@@ -152,26 +152,48 @@ void conv3x3_load_window(
         set_lane_i8(zp_word, l, cfg.in_zp);
     }
 
-    for (uint8_t wy = 0; wy < win_dim; ++wy) {
+    if (cfg.use_uram_in) {
+        for (uint8_t wy = 0; wy < win_dim; ++wy) {
 #pragma HLS LOOP_TRIPCOUNT min=6 max=9
-        for (uint8_t wx = 0; wx < win_dim; ++wx) {
+            for (uint8_t wx = 0; wx < win_dim; ++wx) {
 #pragma HLS LOOP_TRIPCOUNT min=6 max=9
-            for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
+                for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
 #pragma HLS PIPELINE II=1
 #pragma HLS LOOP_TRIPCOUNT min=1 max=16
+                    const int iy = static_cast<int>(cfg.stride * row) + static_cast<int>(wy) - 1;
+                    const int ix = static_cast<int>(cfg.stride * col) + static_cast<int>(wx) - 1;
+                    const bool inside = (iy >= 0) && (iy < static_cast<int>(cfg.in_dim)) &&
+                                        (ix >= 0) && (ix < static_cast<int>(cfg.in_dim));
+                    const uint32_t pix_idx =
+                        inside ? (static_cast<uint32_t>(iy) * cfg.in_dim + static_cast<uint32_t>(ix)) : 0;
+                    in_win[wy * WIN_DIM + wx][ic_blk] =
+                        inside ? uram_input[pix_idx * ic_blks + ic_blk] : zp_word;
+                }
+            }
+        }
+    } else {
+        for (uint8_t wy = 0; wy < win_dim; ++wy) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
+            for (uint8_t wx = 0; wx < win_dim; ++wx) {
+#pragma HLS LOOP_TRIPCOUNT min=6 max=9
                 const int iy = static_cast<int>(cfg.stride * row) + static_cast<int>(wy) - 1;
                 const int ix = static_cast<int>(cfg.stride * col) + static_cast<int>(wx) - 1;
                 const bool inside = (iy >= 0) && (iy < static_cast<int>(cfg.in_dim)) &&
                                     (ix >= 0) && (ix < static_cast<int>(cfg.in_dim));
-                const uint32_t pix_idx =
-                    inside ? (static_cast<uint32_t>(iy) * cfg.in_dim + static_cast<uint32_t>(ix)) : 0;
-
-                word128_t val = zp_word;
                 if (inside) {
-                    val = cfg.use_uram_in ? uram_input[pix_idx * ic_blks + ic_blk]
-                                          : input[pix_idx * ic_blks + ic_blk];
+                    const uint32_t pix_idx = static_cast<uint32_t>(iy) * cfg.in_dim + static_cast<uint32_t>(ix);
+                    for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
+#pragma HLS PIPELINE II=1
+#pragma HLS LOOP_TRIPCOUNT min=1 max=16
+                        in_win[wy * WIN_DIM + wx][ic_blk] = input[pix_idx * ic_blks + ic_blk];
+                    }
+                } else {
+                    for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
+#pragma HLS PIPELINE II=1
+#pragma HLS LOOP_TRIPCOUNT min=1 max=16
+                        in_win[wy * WIN_DIM + wx][ic_blk] = zp_word;
+                    }
                 }
-                in_win[wy * WIN_DIM + wx][ic_blk] = val;
             }
         }
     }
