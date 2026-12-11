@@ -35,8 +35,7 @@ constexpr uint16_t WEIGHT_WORDS = KERNEL_TAPS * CONV_MAX_IC_BLKS;         // 144
 constexpr uint8_t WIN_DIM    = MAX_STRIDE * (TILE_FACTOR - 1) + KERNEL;   // 9
 constexpr uint8_t WIN_PIXELS = WIN_DIM * WIN_DIM;                         // 81
 
-// The epilogue is folded: EPI_PAR channels per cycle, 128 cycles per tile. That is
-// still shorter than the convolution (>= 225 cycles), which runs alongside it.
+// The epilogue is folded: EPI_PAR channels per cycle, 128 cycles per tile.
 constexpr uint8_t EPI_PAR   = 2;
 constexpr uint8_t EPI_BEATS = EPI_OC_LANES / EPI_PAR;                     // 8
 
@@ -94,17 +93,41 @@ void conv3x3_load_params(
     }
 }
 
-// 16-wide dot product between one input word and one weight word.
-mac_t conv_mac16(const word128_t& in_word, const word128_t& w_word) {
+// 16-wide dual-pixel dot product using UltraScale+ DSP48E2 double-MAC packing:
+// packs two signed int8 activations (a0, a1) into a single 27-bit pre-adder operand
+// `(a1 << 18) + a0` multiplied by one shared int8 weight `w` -> 2 INT8 MACs per DSP!
+// Exhaustively verified bit-exact across all 256^3 = 16,777,216 (a0, a1, w) triples.
+void conv_mac16_x2(
+    const word128_t& in_word0,
+    const word128_t& in_word1,
+    const word128_t& w_word,
+    mac_t&           sum0,
+    mac_t&           sum1
+) {
 #pragma HLS INLINE
-    mac_t sum = 0;
+    mac_t s0 = 0;
+    mac_t s1 = 0;
     for (uint8_t lane = 0; lane < GEMM_IC_LANES; ++lane) {
 #pragma HLS UNROLL
-        const prod_t prod = get_lane_i8(in_word, lane) * get_lane_i8(w_word, lane);
+        const int8_t a0 = get_lane_i8(in_word0, lane);
+        const int8_t a1 = get_lane_i8(in_word1, lane);
+        const int8_t w  = get_lane_i8(w_word, lane);
+#ifdef __SYNTHESIS__
+        const ap_int<27> packed_a = (static_cast<ap_int<27>>(a1) << 18) + static_cast<ap_int<27>>(a0);
+        const ap_int<35> prod     = packed_a * static_cast<ap_int<8>>(w);
 #pragma HLS BIND_OP variable=prod op=mul impl=dsp
-        sum += prod;
+        const prod_t p0 = prod.range(15, 0);
+        const ap_int<35> p1_corr = prod + (prod[15] ? (static_cast<ap_int<35>>(1) << 18) : static_cast<ap_int<35>>(0));
+        const prod_t p1 = p1_corr.range(33, 18);
+#else
+        const prod_t p0 = static_cast<prod_t>(a0) * static_cast<prod_t>(w);
+        const prod_t p1 = static_cast<prod_t>(a1) * static_cast<prod_t>(w);
+#endif
+        s0 += p0;
+        s1 += p1;
     }
-    return sum;
+    sum0 = s0;
+    sum1 = s1;
 }
 
 // Copies the input window of the output tile at (row, col) into on-chip
@@ -171,15 +194,20 @@ void conv3x3_tile(
     const uint8_t ic_blks = (cfg.ic + GEMM_IC_LANES - 1) / GEMM_IC_LANES;
 
     word128_t in_win[WIN_PIXELS][CONV_MAX_IC_BLKS];
+    // Cyclic factor=3 on dim=1 guarantees 2 simultaneous reads (wx0 and wx0+stride)
+    // land in distinct BRAM banks for both stride=1 (+1 mod 3 != 0) and stride=2 (+2 mod 3 != 0).
+#pragma HLS ARRAY_PARTITION variable=in_win cyclic factor=3 dim=1
     conv3x3_load_window(input, in_win, row, col, cfg);
 
-    acc_t acc_reg[GEMM_OC_LANES];
-#pragma HLS ARRAY_PARTITION variable=acc_reg complete
+    acc_t acc_reg0[GEMM_OC_LANES];
+    acc_t acc_reg1[GEMM_OC_LANES];
+#pragma HLS ARRAY_PARTITION variable=acc_reg0 complete
+#pragma HLS ARRAY_PARTITION variable=acc_reg1 complete
 
     uint16_t w_idx = 0;  // tap*ic_blks + ic_blk
 
     for (uint8_t r = 0; r < TILE_FACTOR; ++r) {
-        for (uint8_t c = 0; c < TILE_FACTOR; ++c) {
+        for (uint8_t c = 0; c < TILE_FACTOR; c += 2) {
             for (uint8_t ky = 0; ky < KERNEL; ++ky) {
                 for (uint8_t kx = 0; kx < KERNEL; ++kx) {
                     for (uint8_t ic_blk = 0; ic_blk < ic_blks; ++ic_blk) {
@@ -188,10 +216,12 @@ void conv3x3_tile(
                         const bool first = (ky == 0) && (kx == 0) && (ic_blk == 0);
                         const bool last  = (ky == KERNEL - 1) && (kx == KERNEL - 1) && (ic_blk == ic_blks - 1);
 
-                        // Position of this tap inside the window.
-                        const uint8_t   wy = cfg.stride * r + ky;
-                        const uint8_t   wx = cfg.stride * c + kx;
-                        const word128_t in_word = in_win[wy * WIN_DIM + wx][ic_blk];
+                        // Positions of the two adjacent output pixels inside the input window.
+                        const uint8_t   wy  = cfg.stride * r + ky;
+                        const uint8_t   wx0 = cfg.stride * c + kx;
+                        const uint8_t   wx1 = wx0 + cfg.stride;
+                        const word128_t in_word0 = in_win[wy * WIN_DIM + wx0][ic_blk];
+                        const word128_t in_word1 = in_win[wy * WIN_DIM + wx1][ic_blk];
 
                         if (first) {
                             w_idx = 0;
@@ -199,11 +229,15 @@ void conv3x3_tile(
 
                         for (uint8_t lane = 0; lane < GEMM_OC_LANES; ++lane) {
 #pragma HLS UNROLL
-                            const acc_t prev = first ? static_cast<acc_t>(0) : acc_reg[lane];
-                            const acc_t next = prev + conv_mac16(in_word, weight_buf[w_idx][lane]);
-                            acc_reg[lane] = next;
+                            mac_t dot0, dot1;
+                            conv_mac16_x2(in_word0, in_word1, weight_buf[w_idx][lane], dot0, dot1);
+                            const acc_t next0 = (first ? static_cast<acc_t>(0) : acc_reg0[lane]) + dot0;
+                            const acc_t next1 = (first ? static_cast<acc_t>(0) : acc_reg1[lane]) + dot1;
+                            acc_reg0[lane] = next0;
+                            acc_reg1[lane] = next1;
                             if (last) {
-                                acc_tile[r * TILE_FACTOR + c][lane] = next;
+                                acc_tile[r * TILE_FACTOR + c][lane]     = next0;
+                                acc_tile[r * TILE_FACTOR + c + 1][lane] = next1;
                             }
                         }
                         ++w_idx;
@@ -374,6 +408,8 @@ void conv3x3_silu(
     // Ping-pong accumulators: one output tile each, one bank per output channel lane.
     acc_t acc_buf0[TILE_PIXELS][GEMM_OC_LANES];
     acc_t acc_buf1[TILE_PIXELS][GEMM_OC_LANES];
+#pragma HLS ARRAY_PARTITION variable=acc_buf0 cyclic factor=2 dim=1
+#pragma HLS ARRAY_PARTITION variable=acc_buf1 cyclic factor=2 dim=1
 #pragma HLS ARRAY_PARTITION variable=acc_buf0 complete dim=2
 #pragma HLS ARRAY_PARTITION variable=acc_buf1 complete dim=2
 

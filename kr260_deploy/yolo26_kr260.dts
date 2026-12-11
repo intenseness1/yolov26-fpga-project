@@ -26,8 +26,8 @@
 		clocks = <&zynqmp_clk 71>, <&zynqmp_clk 72>;
 		clock-names = "pl0", "pl1";
 		assigned-clocks = <&zynqmp_clk 71>, <&zynqmp_clk 72>;
-		/* PL0 = 142.855713 MHz (yolo26n_seg_top), PL1 = 99.999001 MHz (Hanuman IPs) */
-		assigned-clock-rates = <142855713>, <99999001>;
+		/* PL0 = 187.5 MHz (yolo26n_seg_top v2), PL1 = 99.999001 MHz (Hanuman IPs) */
+		assigned-clock-rates = <187500000>, <99999001>;
 		eecs298,afi = <&yolo26_afi>;
 	};
 };
