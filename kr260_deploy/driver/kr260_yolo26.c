@@ -185,7 +185,7 @@ static int do_load_model(struct kr260_yolo_dev *yd, struct kr260_yolo_load *req)
 		return -ENODEV;
 	if (READ_ONCE(timed_out))
 		return -ESHUTDOWN;
-	if (!req->arena_bytes || !req->num_ops)
+	if (!req->arena_bytes)
 		return -EINVAL;
 
 	free_model_bufs(yd);
@@ -229,8 +229,12 @@ static int do_run_infer(struct kr260_yolo_dev *yd, struct kr260_yolo_infer *req)
 		return -EINVAL;
 	if ((u64)req->input_byte_off + req->input_bytes > yd->model_bufs[YB_ARENA].bytes)
 		return -EINVAL;
+	dev_info(yd->dev, "infer: reading AP_CTRL...\n");
 	if (!core_idle(yd->yolo))
 		return -EBUSY;
+	dev_info(yd->dev, "infer: AP_CTRL idle, arena=0x%llx ops=0x%llx w256=0x%llx num_ops=%u\n",
+		 (u64)yd->model_bufs[YB_ARENA].bus, (u64)yd->model_bufs[YB_OPS].bus,
+		 (u64)yd->model_bufs[YB_W256].bus, yd->num_ops);
 
 	if (copy_from_user((u8 *)yd->model_bufs[YB_ARENA].cpu + req->input_byte_off,
 			   u64_to_user_ptr(req->input_ptr), req->input_bytes))
@@ -547,7 +551,7 @@ static int check_afi(struct device *dev)
 	of_node_put(node);
 	if (!afi)
 		return -EPROBE_DEFER;
-	ready = device_is_bound(&afi->dev);
+	ready = READ_ONCE(afi->dev.driver) != NULL;
 	put_device(&afi->dev);
 	return ready ? 0 : -EPROBE_DEFER;
 }

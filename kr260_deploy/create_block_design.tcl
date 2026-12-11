@@ -114,10 +114,9 @@ set_property CONFIG.CONST_VAL {0} [get_bd_cells unused_reset]
 
 foreach {rname clk_pin} {rst_150 ps/pl_clk0 rst_100 ps/pl_clk1} {
     create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 $rname
-    set_property CONFIG.C_EXT_RESET_HIGH {0} [get_bd_cells $rname]
     connect_bd_net [get_bd_pins ps/pl_resetn0] [get_bd_pins $rname/ext_reset_in]
-    connect_bd_net [get_bd_pins locked/dout] [get_bd_pins $rname/dcm_locked]
-    connect_bd_net [get_bd_pins unused_reset/dout] [get_bd_pins [list $rname/aux_reset_in $rname/mb_debug_sys_rst]]
+    connect_bd_net [get_bd_pins locked/dout] [get_bd_pins [list $rname/dcm_locked $rname/aux_reset_in]]
+    connect_bd_net [get_bd_pins unused_reset/dout] [get_bd_pins $rname/mb_debug_sys_rst]
     connect_bd_net [get_bd_pins $clk_pin] [get_bd_pins $rname/slowest_sync_clk]
 }
 
