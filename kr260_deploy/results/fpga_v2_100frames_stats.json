@@ -1,11 +1,11 @@
 {
   "frames": 100,
-  "wall_clock_sec": 19.83,
-  "achieved_fps": 5.04,
-  "median_total_ms": 184.261,
+  "wall_clock_sec": 19.996,
+  "achieved_fps": 5.0,
+  "median_total_ms": 184.563,
   "median_fpga_nn_hw_ms": 153.725,
   "median_fpga_postproc_hw_ms": 0.0,
-  "mean_detections_per_frame": 0.02,
+  "mean_detections_per_frame": 0.41,
   "arm_cpu_median_ms": 1015.73,
-  "speedup_vs_arm_cpu": 5.51
+  "speedup_vs_arm_cpu": 5.5
 }

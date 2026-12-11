@@ -30,7 +30,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", type=Path, required=True)
     ap.add_argument("--demo-dir", type=Path, required=True)
-    ap.add_argument("--conf", type=float, default=0.25)
+    ap.add_argument("--conf", type=float, default=0.18)
+    ap.add_argument("--crop-right-sq", action="store_true",
+                    help="Crop wide 16:9 frames to right HxH square ROI (avoids tiny-object letterbox loss)")
     ap.add_argument("--out-video", type=Path, default=None)
     args = ap.parse_args()
 
@@ -56,12 +58,16 @@ def main():
     try:
         # Warmup on frame 0
         img0 = cv2.imread(str(frame_paths[0]))
+        if args.crop_right_sq and img0.shape[1] > img0.shape[0]:
+            img0 = img0[:, img0.shape[1] - img0.shape[0]:]
         for _ in range(3):
             runner.infer_frame(img0, conf_thresh=args.conf)
 
         t_wall0 = time.perf_counter()
         for idx, fp in enumerate(frame_paths):
             img = cv2.imread(str(fp))
+            if args.crop_right_sq and img.shape[1] > img.shape[0]:
+                img = img[:, img.shape[1] - img.shape[0]:]
             canvas, boxes, scores, clss, masks, t = runner.infer_frame(img, conf_thresh=args.conf)
             vis = draw_overlay(canvas, boxes, scores, clss, masks)
             cv2.imwrite(str(fpga_dir / f"fpga_{idx:04d}.jpg"), vis)
@@ -113,9 +119,11 @@ def main():
     cpu_cache = {}
     fpga_cache = {}
 
-    def load_pane(cache, path):
+    def load_pane(cache, path, crop_right_sq=False):
         if path not in cache:
             im = cv2.imread(str(path))
+            if crop_right_sq and im.shape[1] > im.shape[0]:
+                im = im[:, im.shape[1] - im.shape[0]:]
             cache[path] = cv2.resize(im, (pane_w, pane_h), interpolation=cv2.INTER_LINEAR)
         return cache[path]
 
@@ -124,7 +132,7 @@ def main():
 
         # CPU frame index at real-time t_now
         cpu_idx = min(n_frames - 1, int(t_now * cpu_fps))
-        cpu_img = load_pane(cpu_cache, cpu_dir / f"seg_{cpu_idx:04d}.jpg")
+        cpu_img = load_pane(cpu_cache, cpu_dir / f"seg_{cpu_idx:04d}.jpg", crop_right_sq=args.crop_right_sq)
         cpu_pane = put_banner(
             cpu_img,
             f"KR260 ARM CPU (FP32)  |  Frame {cpu_idx+1:3d}/{n_frames}",
