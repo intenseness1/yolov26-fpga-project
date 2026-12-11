@@ -1,17 +1,17 @@
-# KR260 Integrated Deployment (`yolo26n_seg_top` + Hanuman Pre/Post-Processing)
+# KR260 Integrated Deployment (`yolo26n_seg_top` + Pre/Post-Processing)
 
 ## Hardware Architecture
 - **`yolo26n_seg_top`** (`0xA0000000`, `PL0 = 150 MHz`, `HP0` act/par + `HP1` w256): Full L0–L23 INT8 neural network (224 ops).
-- **`mask_proto_gemm`** (`0xA0010000`, `PL1 = 100 MHz`, `HP2`): Hanuman's mask prototype × coefficient GEMM.
-- **`mask_upsample_bin_optimized`** (`0xA0020000`, `PL1 = 100 MHz`, `HP2`): Hanuman's bilinear upsample + crop + binarize.
-- **`norm_quant_stream_optimized`** (`0xA0030000`, `PL1 = 100 MHz`, `HP2`): Hanuman's RGB→INT8 normalizer/quantizer (auto-falls back to ARM CPU if omitted).
+- **`mask_proto_gemm`** (`0xA0010000`, `PL1 = 100 MHz`, `HP2`): Mask prototype × coefficient GEMM.
+- **`mask_upsample_bin_optimized`** (`0xA0020000`, `PL1 = 100 MHz`, `HP2`): Bilinear upsample + crop + binarize.
+- **`norm_quant_stream_optimized`** (`0xA0030000`, `PL1 = 100 MHz`, `HP2`): RGB→INT8 normalizer/quantizer (auto-falls back to ARM CPU if omitted).
 - **ARM Cortex-A53 CPU**: `letterbox_resize` (`~1.5 ms`), one-to-one head decode (`~2 ms`), visualization.
 
 ## 1. Rebuild Bitstream on Balboa (Vivado 2026.1)
 ```bash
 source /ecelib/eceware/xilinx_2026.1/2026.1/Vivado/settings64.sh
 export YOLO_IP_DIR=~/yolo_top_check/yolo26n_seg_top/build_top_r4/hls/impl/ip
-export HANUMAN_IP_DIR=~/yolo_top_check/hanuman_ips/build
+export PREPOST_IP_DIR=~/yolo_top_check/prepost_ips/build
 export INCLUDE_PREPROC=1   # set 0 to omit norm_quant_stream_optimized
 vivado -mode batch -source build_bitstream.tcl
 ```

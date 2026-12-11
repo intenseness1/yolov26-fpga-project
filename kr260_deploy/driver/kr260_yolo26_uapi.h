@@ -48,7 +48,7 @@ struct kr260_yolo_infer {
 	__s32 result;
 };
 
-/* Run Hanuman's norm_quant_stream_optimized on 320x320 packed BGR uint32 pixels. */
+/* Run FPGA norm_quant_stream_optimized on 320x320 packed BGR uint32 pixels. */
 struct kr260_yolo_preproc {
 	__u64 bgr_u32;		/* uint32_t[320*320] */
 	__u64 out_r;		/* int8_t[320*320] */
@@ -61,7 +61,7 @@ struct kr260_yolo_preproc {
 	__s32 result;
 };
 
-/* Run Hanuman's mask_proto_gemm + mask_upsample_bin_optimized. */
+/* Run FPGA mask_proto_gemm + mask_upsample_bin_optimized. */
 struct kr260_yolo_postproc {
 	__u64 prototypes;	/* float[32*80*80] */
 	__u64 coefficients;	/* float[count*32] */

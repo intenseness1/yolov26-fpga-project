@@ -6,7 +6,7 @@
 #   - norm_quant_stream_optimized @ 100 MHz (pl_clk1), HP2 (when INCLUDE_PREPROC=1)
 
 set yolo_ip_dir $::env(YOLO_IP_DIR)
-set hanuman_dir $::env(HANUMAN_IP_DIR)
+set prepost_dir $::env(PREPOST_IP_DIR)
 set include_preproc 1
 if {[info exists ::env(INCLUDE_PREPROC)]} {set include_preproc $::env(INCLUDE_PREPROC)}
 
@@ -16,10 +16,10 @@ set_property board_part xilinx.com:kr260_som:part0:2.0 [current_project]
 
 set ip_repos [list \
     $yolo_ip_dir \
-    [file join $hanuman_dir mask_proto_gemm_optimized solution impl ip] \
-    [file join $hanuman_dir mask_upsample_bin_optimized solution impl ip]]
+    [file join $prepost_dir mask_proto_gemm_optimized solution impl ip] \
+    [file join $prepost_dir mask_upsample_bin_optimized solution impl ip]]
 if {$include_preproc} {
-    lappend ip_repos [file join $hanuman_dir norm_quant_stream_optimized solution impl ip]
+    lappend ip_repos [file join $prepost_dir norm_quant_stream_optimized solution impl ip]
 }
 set_property ip_repo_paths $ip_repos [current_project]
 update_ip_catalog
@@ -83,7 +83,7 @@ connect_bd_intf_net [get_bd_intf_pins ddr_hp0/M00_AXI] [get_bd_intf_pins ps/S_AX
 connect_bd_intf_net [get_bd_intf_pins yolo/m_axi_gmem_w256] [get_bd_intf_pins ddr_hp1/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins ddr_hp1/M00_AXI] [get_bd_intf_pins ps/S_AXI_HP1_FPD]
 
-# DDR HP2 (100 MHz): Hanuman postprocessing (+ optional norm_quant)
+# DDR HP2 (100 MHz): mask postprocessing (+ optional norm_quant)
 set hp2_masters {
     gemm/m_axi_mem_prototypes
     gemm/m_axi_mem_coefficients

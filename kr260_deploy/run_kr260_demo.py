@@ -3,10 +3,10 @@
 
 Pipeline per frame:
   1. CPU  (OpenCV)       : Letterbox resize to 320x320
-  2. FPGA (Hanuman)      : norm_quant_stream_optimized (fallback to CPU if disabled)
-  3. FPGA (Ours)         : yolo26n_seg_top (224 ops, L0-L23 INT8)
+  2. FPGA (Preproc)      : norm_quant_stream_optimized (fallback to CPU if disabled)
+  3. FPGA (Core NN)      : yolo26n_seg_top (224 ops, L0-L23 INT8)
   4. CPU  (NumPy)        : One-to-one head decode (boxes, scores, class IDs, mask coeffs)
-  5. FPGA (Hanuman)      : mask_proto_gemm + mask_upsample_bin_optimized -> binary masks
+  5. FPGA (Postproc)     : mask_proto_gemm + mask_upsample_bin_optimized -> binary masks
   6. CPU  (OpenCV)       : Draw boxes + masks for demo output / video
 """
 import argparse
@@ -235,7 +235,7 @@ class Kr260Yolo26:
     def quantize_input(self, canvas_bgr: np.ndarray):
         """Quantize 320x320 BGR canvas into self.in_hwc16 (via FPGA norm_quant or CPU)."""
         if self.use_fpga_preproc:
-            # Pack BGR into uint32: (R<<16)|(G<<8)|B matching Hanuman's norm_quant_stream.cpp
+            # Pack BGR into uint32: (R<<16)|(G<<8)|B matching norm_quant_stream.cpp
             bgr_u32 = (
                 (canvas_bgr[:, :, 2].astype(np.uint32) << 16)
                 | (canvas_bgr[:, :, 1].astype(np.uint32) << 8)
@@ -335,7 +335,7 @@ class Kr260Yolo26:
         t4 = time.perf_counter()
         timings["cpu_decode_ms"] = (t4 - t3) * 1000.0
 
-        # Run Hanuman's FPGA postprocessing (mask_proto_gemm + mask_upsample_bin_optimized)
+        # Run FPGA postprocessing (mask_proto_gemm + mask_upsample_bin_optimized)
         k = len(boxes_list)
         if k > 0:
             order = np.argsort(scores_list)[::-1][:300]

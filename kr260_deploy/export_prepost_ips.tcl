@@ -1,13 +1,13 @@
-# Synthesize and export Hanuman's 3 HLS IPs for the integrated KR260 block design:
+# Synthesize and export the 3 pre/post-processing HLS IPs for the integrated KR260 block design:
 #   1. mask_proto_gemm
 #   2. mask_upsample_bin_optimized
 #   3. norm_quant_stream_optimized
 #
 # Run on Balboa (Vitis 2026.1):
-#   vitis-run --mode hls --tcl export_hanuman_ips.tcl
+#   vitis-run --mode hls --tcl export_prepost_ips.tcl
 
-set src_dir [file normalize $::env(HANUMAN_SRC_DIR)]
-set out_dir [file normalize $::env(HANUMAN_OUT_DIR)]
+set src_dir [file normalize $::env(PREPOST_SRC_DIR)]
+set out_dir [file normalize $::env(PREPOST_OUT_DIR)]
 file mkdir $out_dir
 cd $out_dir
 
@@ -41,5 +41,5 @@ build_ip mask_upsample_bin_optimized mask_upsample_bin.cpp "-std=c++14 -ffp-cont
 build_ip norm_quant_stream_optimized norm_quant_stream.cpp "-std=c++14 -DYOLO_INPUT_SIZE=320" \
     {input 102400 r 102400 g 102400 b 102400} {gain_q24 zero_point}
 
-puts "ALL_HANUMAN_IPS_EXPORTED"
+puts "ALL_PREPOST_IPS_EXPORTED"
 exit

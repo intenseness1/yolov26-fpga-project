@@ -1,5 +1,5 @@
 # Build integrated KR260 bitstream + reports (utilization, timing, DRC) + .xsa
-# Run from an empty build dir with YOLO_IP_DIR and HANUMAN_IP_DIR set.
+# Run from an empty build dir with YOLO_IP_DIR and PREPOST_IP_DIR set.
 
 source [file join [file dirname [file normalize [info script]]] create_block_design.tcl]
 
