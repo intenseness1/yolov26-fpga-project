@@ -13,6 +13,7 @@ import argparse
 import ctypes
 import fcntl
 import json
+import mmap
 import queue
 import threading
 import time
@@ -173,8 +174,32 @@ class Kr260Yolo26:
         if req.result != 0:
             raise RuntimeError(f"KR260_YOLO_LOAD_MODEL failed: {req.result}")
 
-        # Pre-allocate reusable host buffers for input + 10 head output tensors
-        self.in_hwc16 = np.zeros((320, 320, 16), dtype=np.int8)
+        # Zero-copy mmap of the kernel DMA-coherent activation arena (falls back cleanly if unsupported)
+        self.arena_bytes = self.meta["arena_words"] * 16
+        try:
+            self.arena_mm = mmap.mmap(
+                self.fd.fileno(), self.arena_bytes,
+                flags=mmap.MAP_SHARED, prot=mmap.PROT_READ | mmap.PROT_WRITE,
+            )
+            self.arena_np = np.frombuffer(self.arena_mm, dtype=np.uint8)
+        except OSError:
+            self.arena_mm = None
+            self.arena_np = None
+
+        inp = self.meta["input"]
+        self.in_scale = float(inp["scale"])
+        self.in_zp = int(inp["zp"])
+        self.in_byte_off = int(inp["off"]) * 16
+        # gain_q24 = round((1 / (255 * scale)) * 2^24)
+        self.gain_q24 = int(round((1.0 / (255.0 * self.in_scale)) * (1 << 24)))
+
+        # Pre-allocate reusable host buffers (zero-copy views into mmap'd DMA arena when available)
+        if self.arena_np is not None:
+            in_end = self.in_byte_off + 320 * 320 * 16
+            self.in_hwc16 = self.arena_np[self.in_byte_off:in_end].view(np.int8).reshape(320, 320, 16)
+            self.in_hwc16.fill(0)
+        else:
+            self.in_hwc16 = np.zeros((320, 320, 16), dtype=np.int8)
         self.r_buf = np.empty((320, 320), dtype=np.int8)
         self.g_buf = np.empty((320, 320), dtype=np.int8)
         self.b_buf = np.empty((320, 320), dtype=np.int8)
@@ -186,22 +211,25 @@ class Kr260Yolo26:
             m = self.meta["outputs"][name]
             blks = (((m["ch"] + 15) // 16) * 2) if m["fx16"] else ((m["ch"] + 15) // 16)
             nbytes = m["h"] * m["w"] * blks * 16
-            buf = np.empty(nbytes, dtype=np.uint8)
+            off = m["off"] * 16
+            if self.arena_np is not None:
+                buf = self.arena_np[off:off + nbytes]
+            else:
+                buf = np.empty(nbytes, dtype=np.uint8)
             self.out_bufs[name] = buf
             self.out_slices[i] = Kr260TensorSlice(
-                arena_byte_off=m["off"] * 16,
+                arena_byte_off=off,
                 num_bytes=nbytes,
                 user_ptr=buf.ctypes.data,
             )
 
-        inp = self.meta["input"]
-        self.in_scale = float(inp["scale"])
-        self.in_zp = int(inp["zp"])
-        self.in_byte_off = int(inp["off"]) * 16
-        # gain_q24 = round((1 / (255 * scale)) * 2^24)
-        self.gain_q24 = int(round((1.0 / (255.0 * self.in_scale)) * (1 << 24)))
-
     def close(self):
+        if self.arena_mm is not None:
+            self.arena_np = None
+            self.in_hwc16 = None
+            self.out_bufs = {}
+            self.arena_mm.close()
+            self.arena_mm = None
         self.fd.close()
 
     def quantize_input(self, canvas_bgr: np.ndarray):
@@ -247,14 +275,22 @@ class Kr260Yolo26:
         timings["preproc_quant_ms"] = (t2 - t1) * 1000.0
         timings["fpga_preproc_hw_ms"] = fpga_pre_ms
 
-        # Run full L0-L23 INT8 neural network on FPGA
-        inf = Kr260YoloInfer(
-            input_ptr=self.in_hwc16.ctypes.data,
-            input_byte_off=self.in_byte_off,
-            input_bytes=self.in_hwc16.nbytes,
-            num_outputs=len(self.out_names),
-            outputs=self.out_slices,
-        )
+        # Run full L0-L23 INT8 neural network on FPGA (zero-copy via mmap when available)
+        if self.arena_mm is not None:
+            inf = Kr260YoloInfer(
+                input_ptr=0,
+                input_byte_off=self.in_byte_off,
+                input_bytes=0,
+                num_outputs=0,
+            )
+        else:
+            inf = Kr260YoloInfer(
+                input_ptr=self.in_hwc16.ctypes.data,
+                input_byte_off=self.in_byte_off,
+                input_bytes=self.in_hwc16.nbytes,
+                num_outputs=len(self.out_names),
+                outputs=self.out_slices,
+            )
         fcntl.ioctl(self.fd, IOCTL_RUN_INFER, inf)
         if inf.result != 0:
             raise RuntimeError(f"KR260_YOLO_RUN_INFER failed: {inf.result}")
@@ -399,14 +435,25 @@ class Kr260Yolo26:
                         break
                     slot = q_free_slots.get()
                     bufs, slices = out_slots[slot]
-                    inf = Kr260YoloInfer(
-                        input_ptr=hwc16.ctypes.data, input_byte_off=self.in_byte_off,
-                        input_bytes=hwc16.nbytes, num_outputs=len(self.out_names),
-                        outputs=slices,
-                    )
-                    fcntl.ioctl(self.fd, IOCTL_RUN_INFER, inf)
-                    if inf.result != 0:
-                        raise RuntimeError(f"KR260_YOLO_RUN_INFER failed: {inf.result}")
+                    if self.arena_np is not None:
+                        inf = Kr260YoloInfer(
+                            input_ptr=hwc16.ctypes.data, input_byte_off=self.in_byte_off,
+                            input_bytes=hwc16.nbytes, num_outputs=0,
+                        )
+                        fcntl.ioctl(self.fd, IOCTL_RUN_INFER, inf)
+                        if inf.result != 0:
+                            raise RuntimeError(f"KR260_YOLO_RUN_INFER failed: {inf.result}")
+                        for name in self.out_names:
+                            np.copyto(bufs[name], self.out_bufs[name])
+                    else:
+                        inf = Kr260YoloInfer(
+                            input_ptr=hwc16.ctypes.data, input_byte_off=self.in_byte_off,
+                            input_bytes=hwc16.nbytes, num_outputs=len(self.out_names),
+                            outputs=slices,
+                        )
+                        fcntl.ioctl(self.fd, IOCTL_RUN_INFER, inf)
+                        if inf.result != 0:
+                            raise RuntimeError(f"KR260_YOLO_RUN_INFER failed: {inf.result}")
                     nn_hw_ms.append(inf.hw_time_us / 1000.0)
                     q_nn_to_pp.put(slot)
             except Exception as e:

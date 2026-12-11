@@ -166,7 +166,7 @@ void conv3x3_load_strip(
 
 // Copies the input window of the output tile at (row, col) into on-chip
 // `in_win[wy*WIN_DIM + wx][ic_blk]`, so each input word is read once per tile.
-// Positions past the bottom/right edge of the image are zero.
+// Guarded by `do_load` so it runs concurrently with MAC in `conv3x3_pingpong_step`.
 void conv3x3_load_window(
     const word128_t*  input,
     const word128_t*  uram_input,
@@ -174,10 +174,15 @@ void conv3x3_load_window(
     word128_t         in_win[WIN_PIXELS][CONV_MAX_IC_BLKS],
     uint16_t          row,
     uint16_t          col,
+    bool              do_load,
     bool              use_strip,
     const Conv3x3Cfg& cfg
 ) {
 #pragma HLS INLINE off
+
+    if (!do_load) {
+        return;
+    }
 
     const uint8_t ic_blks = (cfg.ic + GEMM_IC_LANES - 1) / GEMM_IC_LANES;
     const uint8_t win_dim = cfg.stride * (TILE_FACTOR - 1) + KERNEL;
@@ -254,20 +259,13 @@ void conv3x3_load_window(
     }
 }
 
-// Convolution only, for 16 output channels of the TILE_FACTOR x TILE_FACTOR tile whose
-// top-left pixel is (row, col). Each pixel is accumulated in registers over all taps and
-// input blocks, then written to `acc_tile[pixel]` once.
-// Pixels outside the output are computed too; writeback discards them.
+// Convolution only, for 16 output channels of the TILE_FACTOR x TILE_FACTOR tile
+// already loaded into `in_win`. Runs concurrently with `conv3x3_load_window` for the next tile.
 void conv3x3_tile(
-    const word128_t*  input,
-    const word128_t*  uram_input,
-    const word128_t   strip_buf[STRIP_WORDS],
+    const word128_t   in_win[WIN_PIXELS][CONV_MAX_IC_BLKS],
     const word128_t   weight_buf[WEIGHT_WORDS][GEMM_OC_LANES],
     acc_t             acc_tile[TILE_PIXELS][GEMM_OC_LANES],
-    uint16_t          row,
-    uint16_t          col,
     bool              do_compute,
-    bool              use_strip,
     const Conv3x3Cfg& cfg
 ) {
 #pragma HLS INLINE off
@@ -277,12 +275,6 @@ void conv3x3_tile(
     }
 
     const uint8_t ic_blks = (cfg.ic + GEMM_IC_LANES - 1) / GEMM_IC_LANES;
-
-    word128_t in_win[WIN_PIXELS][CONV_MAX_IC_BLKS];
-    // Cyclic factor=3 on dim=1 guarantees 2 simultaneous reads (wx0 and wx0+stride)
-    // land in distinct BRAM banks for both stride=1 (+1 mod 3 != 0) and stride=2 (+2 mod 3 != 0).
-#pragma HLS ARRAY_PARTITION variable=in_win cyclic factor=3 dim=1
-    conv3x3_load_window(input, uram_input, strip_buf, in_win, row, col, use_strip, cfg);
 
     acc_t acc_reg0[GEMM_OC_LANES];
     acc_t acc_reg1[GEMM_OC_LANES];
@@ -422,14 +414,17 @@ void conv3x3_writeback_tile(
     }
 }
 
-// Ping-pong step, three stages on separate buffers:
-//   convolve the tile at (fill_row, fill_col) -> fill_buf
-//   epilogue drain_buf (the previous tile) -> fill_out
-//   write back flush_out (two tiles behind, at (write_row, write_col)) -> output
+// 4-stage ping-pong step running concurrently in DATAFLOW:
+//   load tile t into load_win
+//   convolve tile t - 1 from compute_win -> fill_buf
+//   epilogue tile t - 2 from drain_buf -> fill_out
+//   write back tile t - 3 from flush_out -> output
 void conv3x3_pingpong_step(
     const word128_t*   input,
     const word128_t*   uram_input,
     const word128_t    strip_buf[STRIP_WORDS],
+    word128_t          load_win[WIN_PIXELS][CONV_MAX_IC_BLKS],
+    const word128_t    compute_win[WIN_PIXELS][CONV_MAX_IC_BLKS],
     const word128_t    weight_buf[WEIGHT_WORDS][GEMM_OC_LANES],
     acc_t              fill_buf[TILE_PIXELS][GEMM_OC_LANES],
     const acc_t        drain_buf[TILE_PIXELS][GEMM_OC_LANES],
@@ -441,10 +436,11 @@ void conv3x3_pingpong_step(
     const word128_t    flush_out[TILE_PIXELS],
     word128_t*         output,
     uint32_t           oc_tile,
-    uint16_t           fill_row,
-    uint16_t           fill_col,
+    uint16_t           load_row,
+    uint16_t           load_col,
     uint16_t           write_row,
     uint16_t           write_col,
+    bool               do_load,
     bool               do_fill,
     bool               do_drain,
     bool               do_write,
@@ -454,7 +450,8 @@ void conv3x3_pingpong_step(
 #pragma HLS INLINE off
 #pragma HLS DATAFLOW
 
-    conv3x3_tile(input, uram_input, strip_buf, weight_buf, fill_buf, fill_row, fill_col, do_fill, use_strip, cfg);
+    conv3x3_load_window(input, uram_input, strip_buf, load_win, load_row, load_col, do_load, use_strip, cfg);
+    conv3x3_tile(compute_win, weight_buf, fill_buf, do_fill, cfg);
     conv3x3_epilogue_tile(
         drain_buf, bias_tile, m_tile, shift_tile, silu_buf, fill_out,
         do_drain
@@ -493,6 +490,12 @@ void conv3x3_silu(
     word128_t weight_buf[WEIGHT_WORDS][GEMM_OC_LANES];
 #pragma HLS ARRAY_PARTITION variable=weight_buf complete dim=2
 // #pragma HLS BIND_STORAGE variable=weight_buf type=ram_s2p impl=lutram
+
+    // Ping-pong input windows so load_window(t) overlaps 100% with MAC(t-1).
+    word128_t in_win0[WIN_PIXELS][CONV_MAX_IC_BLKS];
+    word128_t in_win1[WIN_PIXELS][CONV_MAX_IC_BLKS];
+#pragma HLS ARRAY_PARTITION variable=in_win0 cyclic factor=3 dim=1
+#pragma HLS ARRAY_PARTITION variable=in_win1 cyclic factor=3 dim=1
 
     // Ping-pong accumulators: one output tile each, one bank per output channel lane.
     acc_t acc_buf0[TILE_PIXELS][GEMM_OC_LANES];
@@ -533,40 +536,44 @@ void conv3x3_silu(
         );
         conv3x3_load_weights(weights, weight_buf, oc_tile, cfg);
 
-        // Origins of tiles t, t - 1 and t - 2, stepped in raster order (no divider).
+        // Origins of tiles t, t - 1, t - 2, and t - 3, stepped in raster order (no divider).
+        uint16_t load_row = 0, load_col = 0;
         uint16_t fill_row = 0, fill_col = 0;
         uint16_t drain_row = 0, drain_col = 0;
         uint16_t write_row = 0, write_col = 0;
 
-        //   t == 0         : convolve tile 0
-        //   t == 1         : convolve tile 1, epilogue tile 0
-        //   2..num_tiles-1 : convolve tile t, epilogue tile t - 1, write back tile t - 2
-        //   t == num_tiles : epilogue the final tile, write back the one before it
-        //   t == num_tiles + 1 : write back the final tile
-        for (uint32_t t = 0; t <= num_tiles + 1; ++t) {
-            const bool do_fill  = (t < num_tiles);
-            const bool do_drain = (t > 0) && (t <= num_tiles);
-            const bool do_write = (t > 1);
+        //   t == 0             : load tile 0
+        //   t == 1             : load tile 1, convolve tile 0
+        //   t == 2             : load tile 2, convolve tile 1, epilogue tile 0
+        //   3..num_tiles-1     : load t, convolve t-1, epilogue t-2, write back t-3
+        //   t == num_tiles..+2 : pipeline drain
+        for (uint32_t t = 0; t <= num_tiles + 2; ++t) {
+            const bool do_load  = (t < num_tiles);
+            const bool do_fill  = (t > 0) && (t <= num_tiles);
+            const bool do_drain = (t > 1) && (t <= num_tiles + 1);
+            const bool do_write = (t > 2);
 
-            if (use_strip && do_fill && (fill_col == 0)) {
-                conv3x3_load_strip(input, strip_buf, fill_row, cfg);
+            if (use_strip && do_load && (load_col == 0)) {
+                conv3x3_load_strip(input, strip_buf, load_row, cfg);
             }
 
             if (t & 1) {
                 conv3x3_pingpong_step(
-                    input, uram_input, strip_buf, weight_buf, acc_buf1, acc_buf0,
+                    input, uram_input, strip_buf, in_win1, in_win0,
+                    weight_buf, acc_buf1, acc_buf0,
                     bias_tile, m_tile, shift_tile, silu_buf,
                     out_buf0, out_buf1, output,
-                    oc_tile, fill_row, fill_col, write_row, write_col,
-                    do_fill, do_drain, do_write, use_strip, cfg
+                    oc_tile, load_row, load_col, write_row, write_col,
+                    do_load, do_fill, do_drain, do_write, use_strip, cfg
                 );
             } else {
                 conv3x3_pingpong_step(
-                    input, uram_input, strip_buf, weight_buf, acc_buf0, acc_buf1,
+                    input, uram_input, strip_buf, in_win0, in_win1,
+                    weight_buf, acc_buf0, acc_buf1,
                     bias_tile, m_tile, shift_tile, silu_buf,
                     out_buf1, out_buf0, output,
-                    oc_tile, fill_row, fill_col, write_row, write_col,
-                    do_fill, do_drain, do_write, use_strip, cfg
+                    oc_tile, load_row, load_col, write_row, write_col,
+                    do_load, do_fill, do_drain, do_write, use_strip, cfg
                 );
             }
 
@@ -574,11 +581,13 @@ void conv3x3_silu(
             write_col = drain_col;
             drain_row = fill_row;
             drain_col = fill_col;
-            if (fill_col + TILE_FACTOR >= cfg.out_dim) {
-                fill_col = 0;
-                fill_row += TILE_FACTOR;
+            fill_row  = load_row;
+            fill_col  = load_col;
+            if (load_col + TILE_FACTOR >= cfg.out_dim) {
+                load_col = 0;
+                load_row += TILE_FACTOR;
             } else {
-                fill_col += TILE_FACTOR;
+                load_col += TILE_FACTOR;
             }
         }
     }

@@ -14,6 +14,7 @@
 #include <linux/kref.h>
 #include <linux/ktime.h>
 #include <linux/miscdevice.h>
+#include <linux/mm.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/of.h>
@@ -238,9 +239,11 @@ static int do_run_infer(struct kr260_yolo_dev *yd, struct kr260_yolo_infer *req)
 	if (!core_idle(yd->yolo))
 		return -EBUSY;
 
-	if (copy_from_user((u8 *)yd->model_bufs[YB_ARENA].cpu + req->input_byte_off,
-			   u64_to_user_ptr(req->input_ptr), req->input_bytes))
-		return -EFAULT;
+	if (req->input_ptr && req->input_bytes) {
+		if (copy_from_user((u8 *)yd->model_bufs[YB_ARENA].cpu + req->input_byte_off,
+				   u64_to_user_ptr(req->input_ptr), req->input_bytes))
+			return -EFAULT;
+	}
 
 	writel(0, yd->yolo + GIE);
 	writel(0, yd->yolo + IER);
@@ -500,10 +503,31 @@ static long yolo_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 	}
 }
 
+static int yolo_mmap(struct file *file, struct vm_area_struct *vma)
+{
+	struct kr260_yolo_dev *yd = file->private_data;
+	unsigned long size = vma->vm_end - vma->vm_start;
+	int ret;
+
+	mutex_lock(&yd->lock_yolo);
+	if (!yd->model_loaded || !yd->model_bufs[YB_ARENA].cpu ||
+	    size > PAGE_ALIGN(yd->model_bufs[YB_ARENA].bytes)) {
+		mutex_unlock(&yd->lock_yolo);
+		return -EINVAL;
+	}
+	vma->vm_pgoff = 0;
+	ret = dma_mmap_coherent(yd->dev, vma, yd->model_bufs[YB_ARENA].cpu,
+				yd->model_bufs[YB_ARENA].bus,
+				yd->model_bufs[YB_ARENA].bytes);
+	mutex_unlock(&yd->lock_yolo);
+	return ret;
+}
+
 static const struct file_operations yolo_fops = {
 	.owner          = THIS_MODULE,
 	.open           = yolo_open,
 	.release        = yolo_release,
+	.mmap           = yolo_mmap,
 	.unlocked_ioctl = yolo_ioctl,
 #ifdef CONFIG_COMPAT
 	.compat_ioctl   = compat_ptr_ioctl,
