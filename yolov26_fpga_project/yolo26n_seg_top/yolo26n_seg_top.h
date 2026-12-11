@@ -125,8 +125,8 @@ void yolo26n_seg_top(
     const int32_t*    bias_folded,    // Per-channel folded int32 biases
     const uint16_t*   requant_m,      // Per-channel Q16 requant multipliers + attention exp LUT
     const uint8_t*    requant_shift,  // Per-channel requant right-shifts
-    const int8_t*     silu_luts,      // Concatenated 1024-entry quantized SiLU LUTs
-    const int16_t*    res_luts,       // Concatenated 256-entry residual rescale LUTs
+    const uint32_t*   silu_luts,      // Concatenated 1024-entry quantized SiLU LUTs (packed u32)
+    const uint32_t*   res_luts,       // Concatenated 256-entry residual rescale LUTs (packed u32)
     uint32_t          num_ops         // Number of ops to execute (<= YOLO_MAX_OPS)
 );
 

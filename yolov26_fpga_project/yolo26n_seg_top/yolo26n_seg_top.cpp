@@ -103,28 +103,34 @@ static void store_tensor_slice(
 
 // Loads 1024-entry SiLU LUT and/or 256-entry residual rescale LUT into on-chip BRAM caches.
 static void load_op_luts(
-    const int8_t* __restrict__  silu_luts,
-    const int16_t* __restrict__ res_luts,
-    uint32_t                    silu_off,
-    uint32_t                    res_off,
-    bool                        need_silu,
-    bool                        need_res
+    const uint32_t* __restrict__ silu_luts,
+    const uint32_t* __restrict__ res_luts,
+    uint32_t                     silu_off,
+    uint32_t                     res_off,
+    bool                         need_silu,
+    bool                         need_res
 ) {
 #pragma HLS INLINE off
     if (need_silu) {
-        const int8_t* __restrict__ silu_ptr = silu_luts + silu_off;
+        const uint32_t* __restrict__ silu_ptr = silu_luts + (silu_off >> 2);
         LOAD_SILU:
-        for (uint32_t i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
+        for (uint32_t i = 0; i < (EPI_SILU_LUT_SIZE >> 2); ++i) {
 #pragma HLS PIPELINE II=1
-            local_silu_lut[i] = silu_ptr[i];
+            const uint32_t w = silu_ptr[i];
+            local_silu_lut[i * 4 + 0] = static_cast<int8_t>(w & 0xFFu);
+            local_silu_lut[i * 4 + 1] = static_cast<int8_t>((w >> 8) & 0xFFu);
+            local_silu_lut[i * 4 + 2] = static_cast<int8_t>((w >> 16) & 0xFFu);
+            local_silu_lut[i * 4 + 3] = static_cast<int8_t>((w >> 24) & 0xFFu);
         }
     }
     if (need_res) {
-        const int16_t* __restrict__ res_ptr = res_luts + res_off;
+        const uint32_t* __restrict__ res_ptr = res_luts + (res_off >> 1);
         LOAD_RES:
-        for (uint32_t i = 0; i < EPI_RES_LUT_SIZE; ++i) {
+        for (uint32_t i = 0; i < (EPI_RES_LUT_SIZE >> 1); ++i) {
 #pragma HLS PIPELINE II=1
-            local_res_lut[i] = res_ptr[i];
+            const uint32_t w = res_ptr[i];
+            local_res_lut[i * 2 + 0] = static_cast<int16_t>(w & 0xFFFFu);
+            local_res_lut[i * 2 + 1] = static_cast<int16_t>((w >> 16) & 0xFFFFu);
         }
     }
 }
@@ -188,8 +194,8 @@ static void exec_conv3x3(
     const int32_t*    bias_folded,
     const uint16_t*   requant_m,
     const uint8_t*    requant_shift,
-    const int8_t*     silu_luts,
-    const int16_t*    res_luts,
+    const uint32_t*   silu_luts,
+    const uint32_t*   res_luts,
     const YoloOpDesc& d
 ) {
 #pragma HLS INLINE
@@ -252,8 +258,8 @@ static void exec_conv1x1_or_deconv(
     const int32_t*    bias_folded,
     const uint16_t*   requant_m,
     const uint8_t*    requant_shift,
-    const int8_t*     silu_luts,
-    const int16_t*    res_luts,
+    const uint32_t*   silu_luts,
+    const uint32_t*   res_luts,
     const YoloOpDesc& d
 ) {
 #pragma HLS INLINE
@@ -342,8 +348,8 @@ static void exec_spatial_op(
     const int32_t*    bias_folded,
     const uint16_t*   requant_m,
     const uint8_t*    requant_shift,
-    const int8_t*     silu_luts,
-    const int16_t*    res_luts,
+    const uint32_t*   silu_luts,
+    const uint32_t*   res_luts,
     const YoloOpDesc& d
 ) {
 #pragma HLS INLINE
@@ -683,8 +689,8 @@ void yolo26n_seg_top(
     const int32_t*    bias_folded,
     const uint16_t*   requant_m,
     const uint8_t*    requant_shift,
-    const int8_t*     silu_luts,
-    const int16_t*    res_luts,
+    const uint32_t*   silu_luts,
+    const uint32_t*   res_luts,
     uint32_t          num_ops
 ) {
     // 3 width-matched AXI4 master bundles: 128-bit act/DW, 256-bit dense weights, 32-bit params/LUTs/ops
@@ -695,8 +701,8 @@ void yolo26n_seg_top(
 #pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
 #pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
 #pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
-#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
-#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par  depth=256   max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par  depth=256   max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par  depth=128   max_widen_bitwidth=32 num_read_outstanding=16 max_read_burst_length=64
 
     // AXI4-Lite control registers (base addresses + op count + ap_start/ap_done)
 #pragma HLS INTERFACE s_axilite port=act_ddr
@@ -724,6 +730,8 @@ void yolo26n_seg_top(
 #pragma HLS BIND_STORAGE variable=bufP type=ram_2p impl=uram
 #pragma HLS BIND_STORAGE variable=bufQ type=ram_2p impl=uram
 #pragma HLS BIND_STORAGE variable=bufR type=ram_2p impl=uram
+#pragma HLS ARRAY_PARTITION variable=local_silu_lut cyclic factor=4
+#pragma HLS ARRAY_PARTITION variable=local_res_lut cyclic factor=2
 
     const uint32_t count = (num_ops > YOLO_MAX_OPS) ? YOLO_MAX_OPS : num_ops;
 

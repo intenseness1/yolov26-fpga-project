@@ -273,7 +273,8 @@ int main() {
     }
     yolo26n_seg_top(act_ddr.data(), ops_u32.data(), weights_256.data(), weights_dw.data(),
                     bias_folded.data(), requant_m.data(), requant_shift.data(),
-                    silu_luts.data(), res_luts.data(), static_cast<uint32_t>(ops.size()));
+                    reinterpret_cast<const uint32_t*>(silu_luts.data()),
+                    reinterpret_cast<const uint32_t*>(res_luts.data()), static_cast<uint32_t>(ops.size()));
 
     // Verify each op against independent software reference
     bool ok = true;
