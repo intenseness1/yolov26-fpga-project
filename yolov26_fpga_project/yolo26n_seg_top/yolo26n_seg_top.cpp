@@ -169,11 +169,14 @@ static void exec_conv3x3(
     const bool     use_res    = (d.flags & YOLO_FLAG_RES_ADD) != 0u;
     const bool     skip_store = (d.flags & YOLO_FLAG_SKIP_STORE) != 0u;
     const bool     swap_pq    = (d.flags & YOLO_FLAG_SWAP_PQ) != 0u;
-    word128_t*     out_buf    = swap_pq ? bufP : bufQ;
 
     load_op_luts(silu_luts, res_luts, d.silu_lut_off, 0u, true, false);
     if (use_res) {
-        load_tensor_slice(act_ddr, d.out_off, out_buf, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+        if (swap_pq) {
+            load_tensor_slice(act_ddr, d.out_off, bufP, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+        } else {
+            load_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+        }
     }
 
     Conv3x3Cfg cfg;
@@ -185,12 +188,20 @@ static void exec_conv3x3(
     cfg.in_zp       = d.in_zp;
     cfg.use_res_add = use_res;
 
-    run_conv3x3_engine(act_ddr + d.in_a_off, weights_256 + d.weight_off,
-                       bias_folded + d.param_off, requant_m + d.param_off,
-                       requant_shift + d.param_off, out_buf, cfg);
-
-    if (!skip_store) {
-        store_tensor_slice(act_ddr, d.out_off, out_buf, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+    if (swap_pq) {
+        run_conv3x3_engine(act_ddr + d.in_a_off, weights_256 + d.weight_off,
+                           bias_folded + d.param_off, requant_m + d.param_off,
+                           requant_shift + d.param_off, bufP, cfg);
+        if (!skip_store) {
+            store_tensor_slice(act_ddr, d.out_off, bufP, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+        }
+    } else {
+        run_conv3x3_engine(act_ddr + d.in_a_off, weights_256 + d.weight_off,
+                           bias_folded + d.param_off, requant_m + d.param_off,
+                           requant_shift + d.param_off, bufQ, cfg);
+        if (!skip_store) {
+            store_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_nw);
+        }
     }
 }
 
@@ -214,11 +225,13 @@ static void exec_conv1x1_or_deconv(
     const bool     skip_store = (d.flags & YOLO_FLAG_SKIP_STORE) != 0u;
     const bool     swap_pq    = (d.flags & YOLO_FLAG_SWAP_PQ) != 0u;
     const bool     need_sil   = (d.epi_mode == EPI_SILU_INT8);
-    word128_t*     in_buf     = swap_pq ? bufQ : bufP;
-    word128_t*     out_buf    = swap_pq ? bufP : bufQ;
 
     if (!skip_load) {
-        load_tensor_slice(act_ddr, d.in_a_off, in_buf, in_npix, d.src_pitch_w, 0u, in_nw);
+        if (swap_pq) {
+            load_tensor_slice(act_ddr, d.in_a_off, bufQ, in_npix, d.src_pitch_w, 0u, in_nw);
+        } else {
+            load_tensor_slice(act_ddr, d.in_a_off, bufP, in_npix, d.src_pitch_w, 0u, in_nw);
+        }
     }
     load_op_luts(silu_luts, res_luts, d.silu_lut_off, d.res_lut_off, need_sil, use_res);
     if (use_res) {
@@ -247,17 +260,31 @@ static void exec_conv1x1_or_deconv(
             cfg.deconv_phase      = phase;
             cfg.weight_offset_256 = d.weight_off + static_cast<uint32_t>(phase) * phase_w_stride;
             cfg.param_offset      = d.param_off + static_cast<uint32_t>(phase) * d.oc;
-            run_gemm_engine(in_buf, bufR, attn_rhs, out_buf, weights_256,
-                            bias_folded, requant_m, requant_shift, cfg);
+            if (swap_pq) {
+                run_gemm_engine(bufQ, bufR, attn_rhs, bufP, weights_256,
+                                bias_folded, requant_m, requant_shift, cfg);
+            } else {
+                run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
+                                bias_folded, requant_m, requant_shift, cfg);
+            }
         }
     } else {
-        run_gemm_engine(in_buf, bufR, attn_rhs, out_buf, weights_256,
-                        bias_folded, requant_m, requant_shift, cfg);
+        if (swap_pq) {
+            run_gemm_engine(bufQ, bufR, attn_rhs, bufP, weights_256,
+                            bias_folded, requant_m, requant_shift, cfg);
+        } else {
+            run_gemm_engine(bufP, bufR, attn_rhs, bufQ, weights_256,
+                            bias_folded, requant_m, requant_shift, cfg);
+        }
     }
 
     const uint32_t out_store_nw = (d.epi_mode == EPI_HEAD_FX16) ? (out_nw * 2u) : out_nw;
     if (!skip_store) {
-        store_tensor_slice(act_ddr, d.out_off, out_buf, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_store_nw);
+        if (swap_pq) {
+            store_tensor_slice(act_ddr, d.out_off, bufP, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_store_nw);
+        } else {
+            store_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, out_store_nw);
+        }
     }
 }
 
@@ -287,11 +314,13 @@ static void exec_spatial_op(
     const bool     skip_load  = (d.flags & YOLO_FLAG_SKIP_LOAD) != 0u;
     const bool     skip_store = (d.flags & YOLO_FLAG_SKIP_STORE) != 0u;
     const bool     swap_pq    = (d.flags & YOLO_FLAG_SWAP_PQ) != 0u;
-    word128_t*     in_buf     = swap_pq ? bufQ : bufP;
-    word128_t*     out_buf    = swap_pq ? bufP : bufQ;
 
     if (!skip_load) {
-        load_tensor_slice(act_ddr, d.in_a_off, in_buf, in_npix, d.src_pitch_w, 0u, nw);
+        if (swap_pq) {
+            load_tensor_slice(act_ddr, d.in_a_off, bufQ, in_npix, d.src_pitch_w, 0u, nw);
+        } else {
+            load_tensor_slice(act_ddr, d.in_a_off, bufP, in_npix, d.src_pitch_w, 0u, nw);
+        }
     }
     if (is_add) {
         load_tensor_slice(act_ddr, d.in_b_off, bufR, in_npix, 0u, 0u, nw);
@@ -318,9 +347,16 @@ static void exec_spatial_op(
     scfg.in_zp         = d.in_zp;
     scfg.out_zp        = d.out_zp;
 
-    run_spatial_engine(in_buf, bufR, out_buf, weights_dw, bias_folded, requant_m, requant_shift, scfg);
-    if (!skip_store) {
-        store_tensor_slice(act_ddr, d.out_off, out_buf, out_npix, d.dst_pitch_w, d.dst_ch_off_w, nw);
+    if (swap_pq) {
+        run_spatial_engine(bufQ, bufR, bufP, weights_dw, bias_folded, requant_m, requant_shift, scfg);
+        if (!skip_store) {
+            store_tensor_slice(act_ddr, d.out_off, bufP, out_npix, d.dst_pitch_w, d.dst_ch_off_w, nw);
+        }
+    } else {
+        run_spatial_engine(bufP, bufR, bufQ, weights_dw, bias_folded, requant_m, requant_shift, scfg);
+        if (!skip_store) {
+            store_tensor_slice(act_ddr, d.out_off, bufQ, out_npix, d.dst_pitch_w, d.dst_ch_off_w, nw);
+        }
     }
 }
 
