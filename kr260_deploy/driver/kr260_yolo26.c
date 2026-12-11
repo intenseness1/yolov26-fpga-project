@@ -84,6 +84,8 @@ struct dma_buf {
 	dma_addr_t bus;
 };
 
+#define MAX_PERSIST_DETS 32U
+
 enum yolo_buf_id {
 	YB_ARENA, YB_OPS, YB_W256, YB_WDW, YB_BIAS,
 	YB_REQM, YB_REQSH, YB_SILU, YB_RES, YB_COUNT,
@@ -93,7 +95,9 @@ struct kr260_yolo_dev {
 	struct device *dev;
 	struct miscdevice misc;
 	struct kref refs;
-	struct mutex lock;
+	struct mutex lock_yolo;
+	struct mutex lock_preproc;
+	struct mutex lock_postproc;
 	struct clk *clk_pl0;
 	struct clk *clk_pl1;
 	void __iomem *yolo;
@@ -101,6 +105,8 @@ struct kr260_yolo_dev {
 	void __iomem *upsample;
 	void __iomem *norm_quant; /* optional */
 	struct dma_buf model_bufs[YB_COUNT];
+	struct dma_buf pre_in, pre_r, pre_g, pre_b;
+	struct dma_buf pp_proto, pp_coeff, pp_box, pp_logit, pp_mask;
 	u32 num_ops;
 	bool model_loaded;
 	bool online;
@@ -229,12 +235,8 @@ static int do_run_infer(struct kr260_yolo_dev *yd, struct kr260_yolo_infer *req)
 		return -EINVAL;
 	if ((u64)req->input_byte_off + req->input_bytes > yd->model_bufs[YB_ARENA].bytes)
 		return -EINVAL;
-	dev_info(yd->dev, "infer: reading AP_CTRL...\n");
 	if (!core_idle(yd->yolo))
 		return -EBUSY;
-	dev_info(yd->dev, "infer: AP_CTRL idle, arena=0x%llx ops=0x%llx w256=0x%llx num_ops=%u\n",
-		 (u64)yd->model_bufs[YB_ARENA].bus, (u64)yd->model_bufs[YB_OPS].bus,
-		 (u64)yd->model_bufs[YB_W256].bus, yd->num_ops);
 
 	if (copy_from_user((u8 *)yd->model_bufs[YB_ARENA].cpu + req->input_byte_off,
 			   u64_to_user_ptr(req->input_ptr), req->input_bytes))
@@ -281,38 +283,28 @@ static int do_run_infer(struct kr260_yolo_dev *yd, struct kr260_yolo_infer *req)
 
 static int do_run_preproc(struct kr260_yolo_dev *yd, struct kr260_yolo_preproc *req)
 {
-	struct dma_buf b_in = {}, b_r = {}, b_g = {}, b_b = {};
 	u32 ctrl;
 	ktime_t t0;
 	int ret;
 
-	if (!yd->online || !yd->norm_quant)
+	if (!yd->online || !yd->norm_quant || !yd->pre_in.cpu)
 		return -ENODEV;
 	if (READ_ONCE(timed_out))
 		return -ESHUTDOWN;
 	if (!core_idle(yd->norm_quant))
 		return -EBUSY;
 
-	ret = alloc_dma_buf(yd->dev, &b_in, PIXELS_320 * 4);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_r, PIXELS_320);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_g, PIXELS_320);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_b, PIXELS_320);
-	if (ret)
-		goto cleanup;
-
-	if (copy_from_user(b_in.cpu, u64_to_user_ptr(req->bgr_u32), PIXELS_320 * 4)) {
-		ret = -EFAULT;
-		goto cleanup;
-	}
+	if (copy_from_user(yd->pre_in.cpu, u64_to_user_ptr(req->bgr_u32), PIXELS_320 * 4))
+		return -EFAULT;
 
 	writel(0, yd->norm_quant + GIE);
 	writel(0, yd->norm_quant + IER);
-	write_addr64(yd->norm_quant + NQ_REG_INPUT, b_in.bus);
+	write_addr64(yd->norm_quant + NQ_REG_INPUT, yd->pre_in.bus);
 	writel(req->gain_q24, yd->norm_quant + NQ_REG_GAIN);
 	writel((u32)req->zero_point, yd->norm_quant + NQ_REG_ZP);
-	write_addr64(yd->norm_quant + NQ_REG_R, b_r.bus);
-	write_addr64(yd->norm_quant + NQ_REG_G, b_g.bus);
-	write_addr64(yd->norm_quant + NQ_REG_B, b_b.bus);
+	write_addr64(yd->norm_quant + NQ_REG_R, yd->pre_r.bus);
+	write_addr64(yd->norm_quant + NQ_REG_G, yd->pre_g.bus);
+	write_addr64(yd->norm_quant + NQ_REG_B, yd->pre_b.bus);
 
 	dma_wmb();
 	t0 = ktime_get();
@@ -328,22 +320,14 @@ static int do_run_preproc(struct kr260_yolo_dev *yd, struct kr260_yolo_preproc *
 	}
 	dma_rmb();
 	req->hw_status = (s32)readl(yd->norm_quant + AP_RETURN);
-	if (req->hw_status) {
-		ret = -EIO;
-		goto cleanup;
-	}
+	if (req->hw_status)
+		return -EIO;
 
-	if (copy_to_user(u64_to_user_ptr(req->out_r), b_r.cpu, PIXELS_320) ||
-	    copy_to_user(u64_to_user_ptr(req->out_g), b_g.cpu, PIXELS_320) ||
-	    copy_to_user(u64_to_user_ptr(req->out_b), b_b.cpu, PIXELS_320))
-		ret = -EFAULT;
-
-cleanup:
-	free_dma_buf(yd->dev, &b_in);
-	free_dma_buf(yd->dev, &b_r);
-	free_dma_buf(yd->dev, &b_g);
-	free_dma_buf(yd->dev, &b_b);
-	return ret;
+	if (copy_to_user(u64_to_user_ptr(req->out_r), yd->pre_r.cpu, PIXELS_320) ||
+	    copy_to_user(u64_to_user_ptr(req->out_g), yd->pre_g.cpu, PIXELS_320) ||
+	    copy_to_user(u64_to_user_ptr(req->out_b), yd->pre_b.cpu, PIXELS_320))
+		return -EFAULT;
+	return 0;
 }
 
 static int run_pp_core(void __iomem *core, dma_addr_t b0, dma_addr_t b1,
@@ -371,9 +355,11 @@ static int run_pp_core(void __iomem *core, dma_addr_t b0, dma_addr_t b1,
 
 static int do_run_postproc(struct kr260_yolo_dev *yd, struct kr260_yolo_postproc *req)
 {
-	struct dma_buf b_proto = {}, b_coeff = {}, b_box = {}, b_logit = {}, b_mask = {};
+	struct dma_buf d_proto = {}, d_coeff = {}, d_box = {}, d_logit = {}, d_mask = {};
+	struct dma_buf *b_proto, *b_coeff, *b_box, *b_logit, *b_mask;
+	bool use_persist = (req->count <= MAX_PERSIST_DETS) && yd->pp_proto.cpu;
 	ktime_t t0;
-	int ret;
+	int ret = 0;
 
 	if (!yd->online)
 		return -ENODEV;
@@ -386,30 +372,40 @@ static int do_run_postproc(struct kr260_yolo_dev *yd, struct kr260_yolo_postproc
 	if (!core_idle(yd->gemm) || !core_idle(yd->upsample))
 		return -EBUSY;
 
-	ret = alloc_dma_buf(yd->dev, &b_proto, PROTOTYPES_BYTES);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_coeff, req->count * COEFF_STRIDE);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_box,   req->count * BOXES_STRIDE);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_logit, req->count * LOGITS_STRIDE);
-	if (!ret) ret = alloc_dma_buf(yd->dev, &b_mask,  req->count * MASKS_STRIDE);
-	if (ret)
-		goto cleanup;
+	if (use_persist) {
+		b_proto = &yd->pp_proto;
+		b_coeff = &yd->pp_coeff;
+		b_box   = &yd->pp_box;
+		b_logit = &yd->pp_logit;
+		b_mask  = &yd->pp_mask;
+	} else {
+		b_proto = &d_proto; b_coeff = &d_coeff; b_box = &d_box;
+		b_logit = &d_logit; b_mask = &d_mask;
+		ret = alloc_dma_buf(yd->dev, b_proto, PROTOTYPES_BYTES);
+		if (!ret) ret = alloc_dma_buf(yd->dev, b_coeff, req->count * COEFF_STRIDE);
+		if (!ret) ret = alloc_dma_buf(yd->dev, b_box,   req->count * BOXES_STRIDE);
+		if (!ret) ret = alloc_dma_buf(yd->dev, b_logit, req->count * LOGITS_STRIDE);
+		if (!ret) ret = alloc_dma_buf(yd->dev, b_mask,  req->count * MASKS_STRIDE);
+		if (ret)
+			goto cleanup;
+	}
 
-	if (copy_from_user(b_proto.cpu, u64_to_user_ptr(req->prototypes), PROTOTYPES_BYTES) ||
-	    copy_from_user(b_coeff.cpu, u64_to_user_ptr(req->coefficients), req->count * COEFF_STRIDE) ||
-	    copy_from_user(b_box.cpu,   u64_to_user_ptr(req->boxes), req->count * BOXES_STRIDE)) {
+	if (copy_from_user(b_proto->cpu, u64_to_user_ptr(req->prototypes), PROTOTYPES_BYTES) ||
+	    copy_from_user(b_coeff->cpu, u64_to_user_ptr(req->coefficients), req->count * COEFF_STRIDE) ||
+	    copy_from_user(b_box->cpu,   u64_to_user_ptr(req->boxes), req->count * BOXES_STRIDE)) {
 		ret = -EFAULT;
 		goto cleanup;
 	}
 
 	t0 = ktime_get();
-	ret = run_pp_core(yd->gemm, b_proto.bus, b_coeff.bus, b_logit.bus,
+	ret = run_pp_core(yd->gemm, b_proto->bus, b_coeff->bus, b_logit->bus,
 			  req->count, &req->hw_status);
 	if (ret == -ETIMEDOUT)
 		goto quarantine;
 	if (ret)
 		goto cleanup;
 
-	ret = run_pp_core(yd->upsample, b_logit.bus, b_box.bus, b_mask.bus,
+	ret = run_pp_core(yd->upsample, b_logit->bus, b_box->bus, b_mask->bus,
 			  req->count, &req->hw_status);
 	req->hw_time_us = (u32)ktime_to_us(ktime_sub(ktime_get(), t0));
 	if (ret == -ETIMEDOUT)
@@ -417,15 +413,17 @@ static int do_run_postproc(struct kr260_yolo_dev *yd, struct kr260_yolo_postproc
 	if (ret)
 		goto cleanup;
 
-	if (copy_to_user(u64_to_user_ptr(req->masks), b_mask.cpu, req->count * MASKS_STRIDE))
+	if (copy_to_user(u64_to_user_ptr(req->masks), b_mask->cpu, req->count * MASKS_STRIDE))
 		ret = -EFAULT;
 
 cleanup:
-	free_dma_buf(yd->dev, &b_proto);
-	free_dma_buf(yd->dev, &b_coeff);
-	free_dma_buf(yd->dev, &b_box);
-	free_dma_buf(yd->dev, &b_logit);
-	free_dma_buf(yd->dev, &b_mask);
+	if (!use_persist) {
+		free_dma_buf(yd->dev, &d_proto);
+		free_dma_buf(yd->dev, &d_coeff);
+		free_dma_buf(yd->dev, &d_box);
+		free_dma_buf(yd->dev, &d_logit);
+		free_dma_buf(yd->dev, &d_mask);
+	}
 	return ret;
 
 quarantine:
@@ -465,36 +463,36 @@ static long yolo_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		struct kr260_yolo_load req;
 		if (copy_from_user(&req, uarg, sizeof(req)))
 			return -EFAULT;
-		mutex_lock(&yd->lock);
+		mutex_lock(&yd->lock_yolo);
 		req.result = do_load_model(yd, &req);
-		mutex_unlock(&yd->lock);
+		mutex_unlock(&yd->lock_yolo);
 		return copy_to_user(uarg, &req, sizeof(req)) ? -EFAULT : 0;
 	}
 	case KR260_YOLO_RUN_INFER: {
 		struct kr260_yolo_infer req;
 		if (copy_from_user(&req, uarg, sizeof(req)))
 			return -EFAULT;
-		mutex_lock(&yd->lock);
+		mutex_lock(&yd->lock_yolo);
 		req.result = do_run_infer(yd, &req);
-		mutex_unlock(&yd->lock);
+		mutex_unlock(&yd->lock_yolo);
 		return copy_to_user(uarg, &req, sizeof(req)) ? -EFAULT : 0;
 	}
 	case KR260_YOLO_RUN_PREPROC: {
 		struct kr260_yolo_preproc req;
 		if (copy_from_user(&req, uarg, sizeof(req)))
 			return -EFAULT;
-		mutex_lock(&yd->lock);
+		mutex_lock(&yd->lock_preproc);
 		req.result = do_run_preproc(yd, &req);
-		mutex_unlock(&yd->lock);
+		mutex_unlock(&yd->lock_preproc);
 		return copy_to_user(uarg, &req, sizeof(req)) ? -EFAULT : 0;
 	}
 	case KR260_YOLO_RUN_POSTPROC: {
 		struct kr260_yolo_postproc req;
 		if (copy_from_user(&req, uarg, sizeof(req)))
 			return -EFAULT;
-		mutex_lock(&yd->lock);
+		mutex_lock(&yd->lock_postproc);
 		req.result = do_run_postproc(yd, &req);
-		mutex_unlock(&yd->lock);
+		mutex_unlock(&yd->lock_postproc);
 		return copy_to_user(uarg, &req, sizeof(req)) ? -EFAULT : 0;
 	}
 	default:
@@ -522,11 +520,25 @@ static void unreg_misc(void *data)
 {
 	struct kr260_yolo_dev *yd = data;
 	misc_deregister(&yd->misc);
-	mutex_lock(&yd->lock);
+	mutex_lock(&yd->lock_yolo);
+	mutex_lock(&yd->lock_preproc);
+	mutex_lock(&yd->lock_postproc);
 	yd->online = false;
-	if (!READ_ONCE(timed_out))
+	if (!READ_ONCE(timed_out)) {
 		free_model_bufs(yd);
-	mutex_unlock(&yd->lock);
+		free_dma_buf(yd->dev, &yd->pre_in);
+		free_dma_buf(yd->dev, &yd->pre_r);
+		free_dma_buf(yd->dev, &yd->pre_g);
+		free_dma_buf(yd->dev, &yd->pre_b);
+		free_dma_buf(yd->dev, &yd->pp_proto);
+		free_dma_buf(yd->dev, &yd->pp_coeff);
+		free_dma_buf(yd->dev, &yd->pp_box);
+		free_dma_buf(yd->dev, &yd->pp_logit);
+		free_dma_buf(yd->dev, &yd->pp_mask);
+	}
+	mutex_unlock(&yd->lock_postproc);
+	mutex_unlock(&yd->lock_preproc);
+	mutex_unlock(&yd->lock_yolo);
 }
 
 static void release_clks(void *data)
@@ -587,7 +599,9 @@ static int yolo_probe(struct platform_device *pdev)
 	if (!yd)
 		return -ENOMEM;
 	kref_init(&yd->refs);
-	mutex_init(&yd->lock);
+	mutex_init(&yd->lock_yolo);
+	mutex_init(&yd->lock_preproc);
+	mutex_init(&yd->lock_postproc);
 	yd->dev = dev;
 	ret = devm_add_action_or_reset(dev, put_yd, yd);
 	if (ret)
@@ -617,6 +631,22 @@ static int yolo_probe(struct platform_device *pdev)
 	dev_info(dev, "kr260_yolo26 online: PL0=%lu Hz, PL1=%lu Hz, preproc=%s\n",
 		 clk_get_rate(yd->clk_pl0), clk_get_rate(yd->clk_pl1),
 		 yd->norm_quant ? "fpga" : "cpu");
+
+	/* Pre-allocate persistent preproc & postproc DMA buffers (zero per-frame alloc) */
+	if (yd->norm_quant) {
+		ret = alloc_dma_buf(dev, &yd->pre_in, PIXELS_320 * 4);
+		if (!ret) ret = alloc_dma_buf(dev, &yd->pre_r, PIXELS_320);
+		if (!ret) ret = alloc_dma_buf(dev, &yd->pre_g, PIXELS_320);
+		if (!ret) ret = alloc_dma_buf(dev, &yd->pre_b, PIXELS_320);
+		if (ret) return ret;
+	}
+	ret = alloc_dma_buf(dev, &yd->pp_proto, PROTOTYPES_BYTES);
+	if (!ret) ret = alloc_dma_buf(dev, &yd->pp_coeff, MAX_PERSIST_DETS * COEFF_STRIDE);
+	if (!ret) ret = alloc_dma_buf(dev, &yd->pp_box,   MAX_PERSIST_DETS * BOXES_STRIDE);
+	if (!ret) ret = alloc_dma_buf(dev, &yd->pp_logit, MAX_PERSIST_DETS * LOGITS_STRIDE);
+	if (!ret) ret = alloc_dma_buf(dev, &yd->pp_mask,  MAX_PERSIST_DETS * MASKS_STRIDE);
+	if (ret)
+		return ret;
 
 	yd->misc.minor  = MISC_DYNAMIC_MINOR;
 	yd->misc.name   = DEVICE_NAME;

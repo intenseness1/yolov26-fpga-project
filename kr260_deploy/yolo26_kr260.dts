@@ -26,8 +26,8 @@
 		clocks = <&zynqmp_clk 71>, <&zynqmp_clk 72>;
 		clock-names = "pl0", "pl1";
 		assigned-clocks = <&zynqmp_clk 71>, <&zynqmp_clk 72>;
-		/* PL0 = 150.0 MHz (v2 routed Fmax = 172.0 MHz -> +0.85 ns margin), PL1 = 100 MHz */
-		assigned-clock-rates = <150000000>, <99999001>;
+		/* PL0 = 142.86 MHz (1000/7), PL1 = 100.0 MHz (1000/10) — avoids Linux integer-divider round-down */
+		assigned-clock-rates = <143000000>, <100000000>;
 		eecs298,afi = <&yolo26_afi>;
 	};
 };

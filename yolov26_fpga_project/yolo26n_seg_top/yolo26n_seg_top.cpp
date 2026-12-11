@@ -660,15 +660,15 @@ void yolo26n_seg_top(
     uint32_t          num_ops
 ) {
     // 3 width-matched AXI4 master bundles: 128-bit act/DW, 256-bit dense weights, 32-bit params/LUTs/ops
-#pragma HLS INTERFACE m_axi port=act_ddr       offset=slave bundle=gmem_act
-#pragma HLS INTERFACE m_axi port=weights_dw    offset=slave bundle=gmem_act
-#pragma HLS INTERFACE m_axi port=weights_256   offset=slave bundle=gmem_w256
-#pragma HLS INTERFACE m_axi port=ops_u32       offset=slave bundle=gmem_par max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par max_widen_bitwidth=32
-#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=act_ddr       offset=slave bundle=gmem_act  depth=32768 num_read_outstanding=32 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=weights_dw    offset=slave bundle=gmem_act  depth=512
+#pragma HLS INTERFACE m_axi port=weights_256   offset=slave bundle=gmem_w256 depth=4096  num_read_outstanding=32 max_read_burst_length=64
+#pragma HLS INTERFACE m_axi port=ops_u32       offset=slave bundle=gmem_par  depth=216   max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=bias_folded   offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=requant_m     offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=requant_shift offset=slave bundle=gmem_par  depth=2048  max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=silu_luts     offset=slave bundle=gmem_par  depth=1024  max_widen_bitwidth=32
+#pragma HLS INTERFACE m_axi port=res_luts      offset=slave bundle=gmem_par  depth=256   max_widen_bitwidth=32
 
     // AXI4-Lite control registers (base addresses + op count + ap_start/ap_done)
 #pragma HLS INTERFACE s_axilite port=act_ddr
