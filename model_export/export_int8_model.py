@@ -915,6 +915,48 @@ def pack_yolo_top_bundle(src_dir: Path, dst_dir: Path):
     outputs["proto"] = {"off": pr_cv3, "h": 80, "w": 80, "ch": 32, "fx16": False,
                         "scale": l_pcv3["out_scale"], "zp": l_pcv3["out_zp"]}
 
+    # v2 URAM ping-pong pass: skip redundant DDR4 load/store between consecutive ops
+    _FLAG_SKIP_LOAD  = 0x04
+    _FLAG_SKIP_STORE = 0x08
+    _FLAG_SWAP_PQ    = 0x10
+    prod_ops = {_OP_CONV3X3, _OP_CONV1X1, _OP_DECONV2X2, _OP_DWCONV3X3, _OP_UPSAMPLE_2X, _OP_UPSAMPLE_4X, _OP_ELEM_ADD}
+    cons_ops = {_OP_CONV1X1, _OP_DECONV2X2, _OP_DWCONV3X3, _OP_UPSAMPLE_2X, _OP_UPSAMPLE_4X, _OP_ELEM_ADD}
+    final_offs = {v["off"] for v in outputs.values()}
+    skipped_loads, skipped_stores = 0, 0
+    for i in range(len(ops) - 1):
+        p, c = ops[i], ops[i + 1]
+        p_op, p_epi, p_flags = p[0] & 0xFF, (p[0] >> 8) & 0xFF, (p[0] >> 24) & 0xFF
+        c_op, c_flags = c[0] & 0xFF, (c[0] >> 24) & 0xFF
+        p_dst_ch_off = (p[4] >> 16) & 0xFFFF
+        p_dst_pitch  = (p[5] >> 16) & 0xFFFF
+        c_src_pitch  = c[5] & 0xFFFF
+        p_out_off, c_in_a_off = p[8], c[6]
+        if (p_op in prod_ops and c_op in cons_ops and p_out_off == c_in_a_off
+                and p_dst_pitch == 0 and p_dst_ch_off == 0 and c_src_pitch == 0
+                and p_epi != _EPI_MAP["EPI_HEAD_FX16"]):
+            p_swap = 1 if (p_flags & _FLAG_SWAP_PQ) else 0
+            c_swap = 1 - p_swap
+            c_flags |= _FLAG_SKIP_LOAD
+            if c_swap:
+                c_flags |= _FLAG_SWAP_PQ
+            else:
+                c_flags &= ~_FLAG_SWAP_PQ
+            c[0] = (c[0] & 0x00FFFFFF) | (c_flags << 24)
+            skipped_loads += 1
+
+            # Check if producer output is dead after consumer c
+            used_elsewhere = (p_out_off in final_offs) or (c[7] == p_out_off)
+            if not used_elsewhere:
+                for j in range(i + 2, len(ops)):
+                    q = ops[j]
+                    if q[6] == p_out_off or q[7] == p_out_off or (q[8] == p_out_off and ((q[0] >> 24) & _YOLO_FLAG_RES_ADD)):
+                        used_elsewhere = True
+                        break
+            if not used_elsewhere:
+                p_flags |= _FLAG_SKIP_STORE
+                p[0] = (p[0] & 0x00FFFFFF) | (p_flags << 24)
+                skipped_stores += 1
+
     dst_dir.mkdir(parents=True, exist_ok=True)
     (dst_dir / "weights_256.bin").write_bytes(bytes(w1_bytes))
     (dst_dir / "weights_dw.bin").write_bytes(bytes(wdw_bytes))
@@ -927,6 +969,7 @@ def pack_yolo_top_bundle(src_dir: Path, dst_dir: Path):
     bundle_info = {
         "num_ops": len(ops), "arena_words": cursor[0],
         "arena_mb": round(cursor[0] * 16 / (1024 * 1024), 2),
+        "skipped_loads": skipped_loads, "skipped_stores": skipped_stores,
         "input": {"off": t_in, "h": 320, "w": 320, "ch": 3,
                   "scale": by_name["model.0"]["in_scale"], "zp": by_name["model.0"]["in_zp"]},
         "outputs": outputs,
@@ -934,7 +977,8 @@ def pack_yolo_top_bundle(src_dir: Path, dst_dir: Path):
         "num_res_luts": len(res_luts) // 256,
     }
     (dst_dir / "bundle_manifest.json").write_text(json.dumps(bundle_info, indent=2) + "\n")
-    print(f"Packed yolo_top_bundle ({len(ops)} ops, {bundle_info['arena_mb']} MB arena) -> {dst_dir}")
+    print(f"Packed yolo_top_bundle ({len(ops)} ops, {bundle_info['arena_mb']} MB arena, "
+          f"URAM ping-pong: {skipped_loads} loads / {skipped_stores} stores skipped) -> {dst_dir}")
 
 
 if __name__ == "__main__":

@@ -16,13 +16,17 @@ void dwconv3x3(
     const uint16_t W      = cfg.in_w;
     const uint16_t c_blks = cfg.channels / GEMM_IC_LANES;
 
-    // Single-bank SiLU LUT (1 BRAM instead of 8 duplicated banks)
-    int8_t local_silu_lut[EPI_SILU_LUT_SIZE];
+    // 2 dual-port SiLU LUT banks serve 4 parallel epilogue lanes (II=1, 4 cycles/word)
+    int8_t local_silu_lut[2][EPI_SILU_LUT_SIZE];
+    #pragma HLS ARRAY_PARTITION variable=local_silu_lut complete dim=1
+    #pragma HLS BIND_STORAGE variable=local_silu_lut type=ram_2p impl=bram
     if (cfg.epi_mode == EPI_SILU_INT8) {
         DW_LOAD_SILU:
         for (int i = 0; i < EPI_SILU_LUT_SIZE; ++i) {
             #pragma HLS PIPELINE II=1
-            local_silu_lut[i] = silu_lut[i];
+            const int8_t v = silu_lut[i];
+            local_silu_lut[0][i] = v;
+            local_silu_lut[1][i] = v;
         }
     }
 
@@ -31,6 +35,9 @@ void dwconv3x3(
     int32_t   local_bias[SPATIAL_MAX_CH];
     uint16_t  local_m[SPATIAL_MAX_CH];
     uint8_t   local_sh[SPATIAL_MAX_CH];
+    #pragma HLS ARRAY_PARTITION variable=local_bias cyclic factor=4 dim=1
+    #pragma HLS ARRAY_PARTITION variable=local_m    cyclic factor=4 dim=1
+    #pragma HLS ARRAY_PARTITION variable=local_sh   cyclic factor=4 dim=1
 
     DW_LOAD_W_CB:
     for (uint16_t cb = 0; cb < c_blks; ++cb) {
@@ -102,21 +109,25 @@ void dwconv3x3(
                     }
                 }
 
-                // Shared INT8 epilogue serialized at 1 lane/cycle (II=1):
+                // 4-lane parallel INT8 epilogue (II=1, 4 cycles per 16-ch word):
                 // bias -> per-channel requant -> SiLU LUT or Linear
                 int8_t y_out[GEMM_IC_LANES];
                 #pragma HLS ARRAY_PARTITION variable=y_out complete dim=1
                 const uint16_t ch_base = static_cast<uint16_t>(cb * GEMM_IC_LANES);
-                DW_EPI_16:
-                for (int l = 0; l < GEMM_IC_LANES; ++l) {
+                DW_EPI_4:
+                for (int g = 0; g < GEMM_IC_LANES; g += 4) {
                     #pragma HLS PIPELINE II=1
-                    const uint16_t c = static_cast<uint16_t>(ch_base + l);
-                    const int32_t biased  = epilogue_add_bias_lane(acc[l], local_bias[c]);
-                    const int32_t shifted = epilogue_requant_lane(biased, local_m[c], local_sh[c]);
-                    if (cfg.epi_mode == EPI_SILU_INT8) {
-                        y_out[l] = epilogue_silu_i8_lane(shifted, local_silu_lut);
-                    } else {
-                        y_out[l] = epilogue_linear_i8_lane(shifted, cfg.out_zp);
+                    for (int k = 0; k < 4; ++k) {
+                        #pragma HLS UNROLL
+                        const int l = g + k;
+                        const uint16_t c = static_cast<uint16_t>(ch_base + l);
+                        const int32_t biased  = epilogue_add_bias_lane(acc[l], local_bias[c]);
+                        const int32_t shifted = epilogue_requant_lane(biased, local_m[c], local_sh[c]);
+                        if (cfg.epi_mode == EPI_SILU_INT8) {
+                            y_out[l] = epilogue_silu_i8_lane(shifted, local_silu_lut[k >> 1]);
+                        } else {
+                            y_out[l] = epilogue_linear_i8_lane(shifted, cfg.out_zp);
+                        }
                     }
                 }
 

@@ -83,6 +83,9 @@ struct YoloOpDesc {
 
 constexpr uint8_t  YOLO_FLAG_RES_ADD      = 0x01u;
 constexpr uint8_t  YOLO_FLAG_UNSIGNED_ACT = 0x02u;
+constexpr uint8_t  YOLO_FLAG_SKIP_LOAD    = 0x04u;
+constexpr uint8_t  YOLO_FLAG_SKIP_STORE   = 0x08u;
+constexpr uint8_t  YOLO_FLAG_SWAP_PQ      = 0x10u;
 constexpr uint32_t YOLO_OP_U32_WORDS      = 18u;
 
 // Packs one YoloOpDesc into 18 uint32_t words for a clean 32-bit AXI parameter bus.
