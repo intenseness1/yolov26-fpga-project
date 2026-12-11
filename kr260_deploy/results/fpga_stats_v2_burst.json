@@ -1,9 +1,0 @@
-{
-  "frames": 100,
-  "pipelined": false,
-  "median_total_ms": 100.148,
-  "median_fps": 9.99,
-  "median_fpga_nn_hw_ms": 51.69,
-  "median_fpga_postproc_hw_ms": 8.247,
-  "speedup_vs_arm_cpu_baseline": 10.14
-}
