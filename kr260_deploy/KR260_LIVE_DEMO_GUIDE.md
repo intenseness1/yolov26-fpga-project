@@ -45,12 +45,12 @@ sudo -v
 ### D. Arrange Your Mac Screen Before Hitting Record
 - **Left half of screen:** Mac Terminal logged into `ubuntu@kria` (bump font size up with `Cmd +` so text is crisp and readable on video!).
 - **Right half of screen (ready to switch to):**
-  1. **Preview** with `kr260_deploy/results/bus_fpga_v2_final.jpg` open.
+  1. **Preview** with `kr260_deploy/results/bus_fpga.jpg` open.
   2. **QuickTime Player** with `kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4` paused at `0:00`.
 
 Quick command on your Mac to open both files before recording:
 ```bash
-open /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/results/bus_fpga_v2_final.jpg
+open /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/results/bus_fpga.jpg
 open -a "QuickTime Player" /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4
 ```
 
@@ -114,7 +114,7 @@ Record with your phone (landscape orientation) or a screen recording + phone cut
 ---
 
 ### Scene 4 — Visual Segmentation Output & Side-by-Side Video (`1:40 – 2:25`)
-**[CAMERA: Point to the right half of your Mac screen. First show `bus_fpga_v2_final.jpg` in Preview for ~5 seconds, then click Play on `side_by_side_cpu_vs_fpga.mp4` in QuickTime Player.]**
+**[CAMERA: Point to the right half of your Mac screen. First show `bus_fpga.jpg` in Preview for ~5 seconds, then click Play on `side_by_side_cpu_vs_fpga.mp4` in QuickTime Player.]**
 
 > "Here is the segmented `bus.jpg` output generated directly by the KR260 FPGA, showing clean bounding boxes and pixel-level segmentation masks on the truck and both people.
 >
@@ -152,7 +152,7 @@ Record with your phone (landscape orientation) or a screen recording + phone cut
 Include these in your final course submission:
 - [ ] **Your recorded live KR260 demo video** (showing the physical KR260 board + live terminal run + visual outputs)
 - [ ] **Side-by-side comparison video:** `kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4` (H.264)
-- [ ] **Verified FPGA segmentation output:** `kr260_deploy/results/bus_fpga_v2_final.jpg`
-- [ ] **Verified benchmark stats:** `kr260_deploy/results/fpga_stats_v2_final.json` & `fpga_stats_v2_final_pipelined.json`
+- [ ] **Verified FPGA segmentation output:** `kr260_deploy/results/bus_fpga.jpg`
+- [ ] **Verified benchmark stats:** `kr260_deploy/results/fpga_stats.json` & `fpga_stats_pipelined.json`
 - [ ] **Vivado post-route hardware reports:** `kr260_deploy/reports_v2_final/{utilization.rpt, utilization_hier.rpt, timing.rpt}`
 - [ ] **Full source code + bitstream:** GitHub `main` (`https://github.com/intenseness1/yolov26-fpga-project`)
