@@ -61,17 +61,17 @@ Just **one command** in the KR260 Terminal:
 
 ## 3. Full Spoken Script & Camera Cues (~2.5 Minutes)
 
-### Scene 1 — High-Level GitHub & Code Walkthrough (`0:00 – 0:40`)
-**[CAMERA: Point at your Mac screen showing the Terminal on the left and GitHub on the right. Start on the repo root or `kr260_deploy/run_live_demo.sh` — scroll briefly as you talk.]**
+### Scene 1 — High-Level Walkthrough of `run_live_demo.sh` (`0:00 – 0:35`)
+**[CAMERA: Point at your Mac screen showing the Terminal on the left and GitHub `kr260_deploy/run_live_demo.sh` on the right. Scroll slowly down the script as you explain its 5 steps.]**
 
-> "Hi everyone, this is our live FPGA demo of our end-to-end **YOLO26n-seg** instance segmentation accelerator running on an actual **AMD Kria KR260** board.
+> "Hi everyone, this is our live FPGA demo of our **YOLO26n-seg** instance segmentation accelerator running on an actual **AMD Kria KR260** board.
 >
-> Quickly walking through our GitHub repo at a high level:
-> - **`yolov26_fpga_project/`** holds our HLS C++ hardware engines — `yolo26n_seg_top` is the main dispatcher that runs all 224 layers of the neural network on the FPGA using shared `conv3x3`, `conv1x1` GEMM, SPPF pooling, and depthwise spatial engines, plus our teammates' preprocessing (`norm_quant`) and mask postprocessing (`mask_proto_gemm` + `mask_upsample_bin`) blocks.
-> - **`model_export/`** quantizes the pretrained PyTorch model to full W8A8 INT8 and packs the weights and 224-op schedule.
-> - **`kr260_deploy/`** has the Vivado block design, our custom Linux DMA kernel driver (`kr260_yolo26.c`), the Python runner (`run_kr260_demo.py`), and this one-command demo script (`run_live_demo.sh`).
->
-> When I run `run_live_demo.sh`, it's going to verify we're on the real Kria hardware with our FPGA bitstream loaded, run a live segmentation test on `bus.jpg`, and then run 100-frame sequential and 3-stage pipelined benchmarks against the board's ARM CPU."
+> Here on GitHub is the exact script we're about to run — `run_live_demo.sh`. Walking through what it does from top to bottom:
+> - **Step 1** checks the board model and kernel to prove it's running on the real Kria KR260, loads our custom FPGA bitstream and Linux driver if needed, and prints the live hardware clock speeds (**166.67 MHz** and **100 MHz**).
+> - **Step 2** runs a live single-frame segmentation test on `bus.jpg` across all four FPGA blocks and saves the segmented output image.
+> - **Step 3** runs a live 100-frame sequential benchmark to measure single-frame latency and FPS.
+> - **Step 4** runs a live 100-frame 3-stage pipelined benchmark, overlapping preprocessing, the neural network, and mask generation in parallel.
+> - **Step 5** prints the side-by-side summary comparing our FPGA against the KR260's built-in ARM CPU along with our hardware utilization."
 
 ---
 
