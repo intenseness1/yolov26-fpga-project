@@ -70,28 +70,32 @@ banner "3. LIVE 100-FRAME BENCHMARK — SEQUENTIAL (ALL 4 HLS IPs)"
 "${PYTHON}" "${DEMO_ROOT}/run_kr260_demo.py" \
     --bundle "${BUNDLE}" \
     --image "${IMAGE}" \
-    --benchmark 100
+    --benchmark 100 \
+    --save-stats /tmp/live_seq_stats.json
 
 banner "4. LIVE 100-FRAME BENCHMARK — 3-STAGE PIPELINED (ALL 4 HLS IPs)"
 "${PYTHON}" "${DEMO_ROOT}/run_kr260_demo.py" \
     --bundle "${BUNDLE}" \
     --image "${IMAGE}" \
     --benchmark 100 \
-    --pipeline
+    --pipeline \
+    --save-stats /tmp/live_pipe_stats.json
 
-banner "5. SUMMARY: KR260 ARM CPU BASELINE vs. KR260 FPGA ACCELERATOR"
-cat <<'EOF'
-  Platform / Mode                     | Latency / Frame | Throughput | Speedup
-  ------------------------------------+-----------------+------------+--------
-  KR260 ARM Cortex-A53 CPU (FP32)     |     1,015.73 ms |   0.97 FPS |   1.00x
-  KR260 FPGA v1 (125 / 90.9 MHz)      |       286.37 ms |   3.49 FPS |   3.55x
-  KR260 FPGA v2 Final (Sequential)    |       ~86.6  ms |  11.55 FPS |  11.73x
-  KR260 FPGA v2 Final (3-Stage Pipe)  |       ~48.6  ms |  20.58 FPS |  20.91x
-
-  Post-Route KR260 Utilization (xck26-sfvc784-2LV-c):
-    LUTs: 73,785 / 117,120 (63.0%)  |  FFs:  85,605 / 234,240 (36.6%)
-    BRAM:    131 /     144 (91.0%)  |  URAM:     38 /      64 (59.4%)
-    DSPs:    749 /   1,248 (60.0%)  |  Clocks: PL0 166.67 MHz, PL1 100.0 MHz
-EOF
+banner "5. LIVE MEASURED SUMMARY: KR260 ARM CPU vs. KR260 FPGA"
+"${PYTHON}" - <<'PYEOF'
+import json
+seq = json.load(open("/tmp/live_seq_stats.json"))
+pip = json.load(open("/tmp/live_pipe_stats.json"))
+print("  Platform / Mode                     | Latency / Frame | Throughput | Speedup")
+print("  ------------------------------------+-----------------+------------+--------")
+print(f"  KR260 ARM Cortex-A53 CPU (FP32)     |     1,015.73 ms |   0.97 FPS |   1.00x")
+print(f"  KR260 FPGA Live (Sequential)        |     {seq['median_total_ms']:8.2f} ms | {seq['median_fps']:6.2f} FPS | {seq['speedup_vs_arm_cpu_baseline']:6.2f}x")
+print(f"  KR260 FPGA Live (3-Stage Pipelined) |     {pip['avg_ms_per_frame']:8.2f} ms | {pip['throughput_fps']:6.2f} FPS | {pip['speedup_vs_arm_cpu_baseline']:6.2f}x")
+print("")
+print("  Post-Route KR260 Utilization (xck26-sfvc784-2LV-c):")
+print("    LUTs: 73,785 / 117,120 (63.0%)  |  FFs:  85,605 / 234,240 (36.6%)")
+print("    BRAM:    131 /     144 (91.0%)  |  URAM:     38 /      64 (59.4%)")
+print("    DSPs:    749 /   1,248 (60.0%)  |  Clocks: PL0 166.67 MHz, PL1 100.0 MHz")
+PYEOF
 echo ""
 echo "Demo complete! Saved live output image -> ${DEMO_ROOT}/bus_fpga_live_demo.jpg"
