@@ -22,25 +22,22 @@ Open **System Settings → Network → USB 10/100/1000 LAN (`AX88179A`) → Deta
 - **Configure IPv6:** `Automatically`
 
 ### C. Verify Connection & Stage the One-Command Demo Script
-Run these in your Mac Terminal:
+Run these in your Mac Terminal (paste one line at a time — `zsh` rejects pasted `#` comments):
 
 ```bash
-# 1. Confirm the KR260 is reachable (<1 ms ping)
 ping -c 2 192.168.2.20
+```
 
-# 2. One-time upload of the one-command live demo script to the KR260
-scp /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/run_live_demo.sh \
-    ubuntu@192.168.2.20:~/yolo26_fpga/run_live_demo.sh
-
-# 3. SSH into the KR260
+```bash
 ssh ubuntu@192.168.2.20
 ```
 
-Once logged into `ubuntu@kria` over SSH, run these two prep commands **before** hitting Record:
+*(Note: `run_live_demo.sh` is already uploaded and executable at `~/yolo26_fpga/run_live_demo.sh` on the KR260.)*
+
+Once logged into `ubuntu@kria` over SSH, run this prep command **before** hitting Record:
 
 ```bash
-chmod +x ~/yolo26_fpga/run_live_demo.sh
-sudo -v   # caches your sudo password for 15 min so no password prompt interrupts the video
+sudo -v
 ```
 
 *(Optional: do one dry run of `~/yolo26_fpga/run_live_demo.sh` before recording so the FPGA bitstream is already loaded and you verify every line prints cleanly! Then run `clear` so the terminal starts clean.)*
