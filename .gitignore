@@ -19,3 +19,5 @@
 
 _ide/logs
 _ide/.wsdata
+# Generated C3k2 validation vectors
+/yolov26_fpga_project/c3k2_kernel/scripts/dump/
