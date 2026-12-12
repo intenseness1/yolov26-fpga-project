@@ -1,158 +1,137 @@
 # YOLO26n-seg KR260 Live FPGA Demo Guide & Script
 
-Everything you need to set up, record, narrate, troubleshoot, and submit the live **AMD Kria KR260** FPGA demonstration for the **+5% extra credit**.
+Everything you need to set up, record, narrate, and troubleshoot your live **AMD Kria KR260** FPGA demo for the **+5% extra credit**.
 
 ---
 
-## 1. Pre-Recording Setup Checklist (~5 Minutes)
+## Plain-English Cheat Sheet (What Those Technical Terms Mean)
 
-Do these steps **before** you hit Record so the demo runs in one smooth, uninterrupted take.
+You don't need to memorize jargon — here's what the script is actually doing in plain English:
+- **`xmutil` / `kr260-yolo26`:** The Kria's built-in tool that loads our compiled hardware design (bitstream) onto the FPGA chip.
+- **`kr260_yolo26.ko`:** Our custom Linux driver that lets Python send images to the FPGA and read results back.
+- **`PL0 (166.67 MHz)` & `PL1 (100 MHz)`:** The two hardware clocks running the FPGA — `166.67 MHz` runs the main neural network, `100 MHz` runs the image prep and mask-drawing blocks.
+- **`dmesg`:** Linux's hardware log — printing that one line just proves our FPGA driver is live and talking to the physical chip.
 
-### A. Physical Connections
-1. **Ethernet:** Plug the Ethernet cable from your Mac's USB-Ethernet adapter (`AX88179A`) into the **bottom-right RJ45 port** on the KR260 (the port right next to the 4 USB-A ports — *not* the top RJ45).
-2. **Power:** Plug in the 12V KR260 power supply. Wait **~45–60 seconds** for Ubuntu to finish booting.
-3. **LED Check:** Confirm the green power LED is on, the fan is spinning, and **both Ethernet link LEDs** on the bottom-right RJ45 port are lit/blinking.
+---
 
-### B. Mac Network Settings (Verify Once)
-Open **System Settings → Network → USB 10/100/1000 LAN (`AX88179A`) → Details → TCP/IP**:
-- **Configure IPv4:** `Manually`
-- **IP address:** `192.168.2.1`
-- **Subnet mask:** `255.255.255.0`
-- **Router:** *(leave blank)*
-- **Configure IPv6:** `Automatically`
+## 1. Pre-Recording Setup (~3 Minutes)
 
-### C. Verify Connection & Stage the One-Command Demo Script
-Run these in your Mac Terminal (paste one line at a time — `zsh` rejects pasted `#` comments):
+### A. Physical Board Setup
+1. **Ethernet:** Plug the Ethernet cable from your Mac's USB-Ethernet adapter into the **bottom-right RJ45 port** on the KR260 (next to the 4 USB ports). Confirm both link LEDs are lit.
+2. **Power:** Plug in the 12V KR260 power supply and wait **~45–60 seconds** for Ubuntu to boot.
+3. **Mac Network (verify once):** System Settings → Network → USB LAN (`AX88179A`) → TCP/IP → **IPv4: Manually**, IP `192.168.2.1`, Subnet `255.255.255.0`, Router blank, **IPv6: Automatically**.
 
+### B. Connect in Terminal (Paste One Line at a Time)
 ```bash
 ping -c 2 192.168.2.20
 ```
-
 ```bash
 ssh ubuntu@192.168.2.20
 ```
-
-*(Note: `run_live_demo.sh` is already uploaded and executable at `~/yolo26_fpga/run_live_demo.sh` on the KR260.)*
-
-Once logged into `ubuntu@kria` over SSH, run this prep command **before** hitting Record:
-
+Once inside `ubuntu@kria`, cache your password so it doesn't pop up during recording, then clear the screen:
 ```bash
 sudo -v
+clear
 ```
 
-*(Optional: do one dry run of `~/yolo26_fpga/run_live_demo.sh` before recording so the FPGA bitstream is already loaded and you verify every line prints cleanly! Then run `clear` so the terminal starts clean.)*
-
-### D. Arrange Your Mac Screen Before Hitting Record
-- **Left half of screen:** Mac Terminal logged into `ubuntu@kria` (bump font size up with `Cmd +` so text is crisp and readable on video!).
-- **Right half of screen (ready to switch to):**
-  1. **Preview** with `kr260_deploy/results/bus_fpga.jpg` open.
-  2. **QuickTime Player** with `kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4` paused at `0:00`.
-
-Quick command on your Mac to open both files before recording:
+### C. Stack Your Mac Windows (So Closing Each One Reveals the Next!)
+Open your visuals on your Mac first:
 ```bash
-open /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/results/bus_fpga.jpg
 open -a "QuickTime Player" /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4
+open /Users/shankerram/Downloads/yolov26-fpga-project/kr260_deploy/results/bus_fpga.jpg
 ```
+Now arrange your screen like this:
+- **Left half:** Terminal (logged into `ubuntu@kria`, enlarged font with `Cmd +`).
+- **Right half (stacked front to back):**
+  1. **Front:** Browser open to GitHub `kr260_deploy/run_live_demo.sh` (`https://github.com/intenseness1/yolov26-fpga-project/blob/main/kr260_deploy/run_live_demo.sh`)
+  2. **Behind GitHub:** Preview showing `bus_fpga.jpg`
+  3. **Behind Preview:** QuickTime Player with `side_by_side_cpu_vs_fpga.mp4` paused at `0:00`
 
 ---
 
-## 2. Exact Commands to Run During the Recording
+## 2. Exact Command to Run During the Demo
 
-You only need **ONE command** in the KR260 SSH terminal:
+Just **one command** in the KR260 Terminal:
 
 ```bash
 ~/yolo26_fpga/run_live_demo.sh
 ```
 
-What this single script does automatically (~18–20 seconds total):
-1. Prints `/proc/device-tree/model` (`ZynqMP KR260 revB`) and `uname -srm` (proves real KR260 ARM Linux hardware).
-2. Auto-loads `kr260-yolo26` via `xmutil` + `kr260_yolo26.ko` if freshly booted, then prints `xmutil listapps`, live `PL0` (`166.67 MHz`) and `PL1` (`100.0 MHz`) clock rates, and `dmesg` driver online confirmation.
-3. Runs **live single-frame instance segmentation** on `bus.jpg` across all 4 HLS IPs and prints the exact detected objects, confidence scores, bounding boxes, and mask pixel counts (`truck 0.397`, `person 0.388`, `person 0.351`).
-4. Runs **live 100-frame sequential benchmark** (`~86.6 ms/frame`, `11.55 FPS`, `11.73×`).
-5. Runs **live 100-frame 3-stage pipelined benchmark** (`~48.6 ms/frame`, `20.58 FPS`, `20.91×`).
-6. Prints the final comparison table and post-route resource utilization summary.
+---
 
-*(Optional extra proof on camera: in a second Mac Terminal tab, run `scp ubuntu@192.168.2.20:~/yolo26_fpga/bus_fpga_live_demo.jpg /tmp/ && open /tmp/bus_fpga_live_demo.jpg` right after the script finishes to prove the segmented image was literally just generated live on the board!)*
+## 3. Full Spoken Script & Camera Cues (~2.5 Minutes)
+
+### Scene 1 — High-Level Overview on GitHub (`0:00 – 0:25`)
+**[CAMERA: Point at your Mac screen showing the Terminal on the left and GitHub `run_live_demo.sh` on the right.]**
+
+> "Hi everyone, this is our live FPGA demo of our **YOLO26n-seg** instance segmentation accelerator running on an actual **AMD Kria KR260** board.
+>
+> Here on GitHub is the one-command demo script we're about to run on the board. At a high level, it's going to verify we're on the real Kria hardware with our FPGA design loaded, run a live segmentation test on `bus.jpg` to show accurate detections and masks, and then run 100-frame speed benchmarks to compare our FPGA against the board's built-in ARM CPU."
 
 ---
 
-## 3. Full Spoken Demo Script & Camera Cues (~2.5–3 Minutes)
+### Scene 2 — Physical KR260 Board Proof (`0:25 – 0:50`)
+**[CAMERA: Pan down to the physical KR260 board on your desk. Point to each cable as you mention it.]**
 
-Record with your phone (landscape orientation) or a screen recording + phone cutaway to the physical KR260 board.
+> "Before I run it, here's the physical Kria KR260 board right here on my desk.
+>
+> You can see it's powered on here with the power cable and fan running, here's the Ethernet port connected directly to my Mac so I can SSH in and send the script over to the board, and here's the USB connection to my Mac as well. Everything you're about to see runs live on this physical FPGA — nothing is running on my laptop."
 
 ---
 
-### Scene 1 — Physical KR260 Board Proof (`0:00 – 0:25`)
-**[CAMERA: Point directly at the physical AMD Kria KR260 board on your desk. Show the power LED, spinning fan, and trace the Ethernet cable from the bottom-right RJ45 port directly into your MacBook.]**
+### Scene 3 — Run the Command & Narrate Live Results (`0:50 – 1:40`)
+**[CAMERA: Pan back to the Mac Terminal. Type and run `~/yolo26_fpga/run_live_demo.sh`.]**
 
-> "Hi everyone, this is our live FPGA hardware demonstration of our end-to-end **YOLO26n-seg** instance segmentation accelerator running on an actual **AMD Kria KR260** board.
+> "Now I'll run that one command on the Kria board.
 >
-> Here is the physical KR260 powered on, connected directly over gigabit Ethernet to my MacBook via SSH. All inference, preprocessing, and mask postprocessing runs natively on the Kria's Zynq UltraScale+ FPGA fabric — nothing is simulated or running on my laptop."
+> First, it confirms the hardware: `ZynqMP KR260 revB` running ARM Linux, with our custom FPGA design `kr260-yolo26` loaded onto the chip, running at **166.67 MHz** for the main neural network and **100 MHz** for our preprocessing and mask postprocessing blocks.
+>
+> Next, it runs a live single-frame test on `bus.jpg` across all four of our FPGA hardware blocks — detecting the truck and both people with exact pixel-level mask counts matching our C++ reference.
+>
+> Now it's running 100 consecutive frames sequentially on the FPGA — averaging **86.5 milliseconds per frame**, or **11.6 FPS**, which is nearly **12× faster** than the Kria's ARM CPU baseline of **1,016 milliseconds per frame** (under 1 FPS).
+>
+> And now it runs 100 frames with our 3-stage pipeline, which overlaps image prep, the neural network, and mask generation at the same time — reaching **48.6 milliseconds per frame**, or **20.6 FPS**: a **20.9× speedup** over the ARM CPU."
 
 ---
 
-### Scene 2 — Bitstream, Clocks & All 4 HLS IPs (`0:25 – 0:55`)
-**[CAMERA: Pan smoothly to your Mac screen showing the Terminal logged into `ubuntu@kria`. Type and run `~/yolo26_fpga/run_live_demo.sh`.]**
+### Scene 4 — Reveal `bus_fpga.jpg` & Play Side-by-Side Video (`1:40 – 2:20`)
+**[CAMERA: Focus on the right half of your Mac screen.]**
 
-> "I'm now running our one-command live demo script directly on the KR260.
->
-> First, you can see the board verification: `ZynqMP KR260 revB` running Ubuntu ARM64, with our custom FPGA overlay `kr260-yolo26` loaded in slot 0 via `xmutil`.
->
-> You can also see the live hardware clocks read from Linux debugfs: **166.67 MHz** on `PL0` driving our main neural network accelerator `yolo26n_seg_top`, and **100 MHz** on `PL1` driving our three companion HLS IPs — `norm_quant_stream_optimized` for input quantization, and `mask_proto_gemm_optimized` plus `mask_upsample_bin_optimized` for segmentation mask generation — all controlled by our custom Linux kernel DMA driver `/dev/kr260_yolo26`."
+1. **Close the GitHub tab (`Cmd + W`)** to reveal `bus_fpga.jpg` behind it:
+> "Closing GitHub here, you can see the actual segmented `bus.jpg` output produced by the KR260 FPGA — clean bounding boxes and pixel-level segmentation masks on the truck and both people."
 
----
-
-### Scene 3 — Live Inference & 100-Frame Benchmarks (`0:55 – 1:40`)
-**[CAMERA: Keep camera steady on the Terminal as Steps 2, 3, and 4 print live.]**
-
-> "Next, it runs live single-frame W8A8 INT8 instance segmentation on `bus.jpg`. You can see the exact bit-exact detections matching our C++ golden reference: a `truck` at `0.397` confidence with `25,638` mask pixels, and two `person` detections at `0.388` and `0.351`.
->
-> Now it's running 100 consecutive frames sequentially on the physical FPGA — finishing at **86.6 milliseconds per frame**, or **11.55 FPS**, which is an **11.7× speedup** over the KR260's ARM Cortex-A53 CPU baseline of **1,015.7 milliseconds per frame** (0.97 FPS).
->
-> Finally, it runs 100 frames using our 3-stage overlapped pipeline — overlapping preprocessing, the neural network core, and mask postprocessing across our three independent FPGA engines with zero-copy `mmap` DMA — achieving **48.58 milliseconds per frame**, or **20.58 FPS**: a **20.9× end-to-end speedup** over the on-board ARM CPU."
+2. **Close Preview (`Cmd + W`)** to reveal QuickTime Player behind it, then **press Spacebar** to play `side_by_side_cpu_vs_fpga.mp4`:
+> "And closing that, here's a real-time side-by-side comparison recorded directly on the KR260 over real COCO validation images. On the left is the KR260's ARM CPU running FP32 PyTorch at under 1 FPS, and on the right is our KR260 FPGA accelerator running full INT8 across all four hardware blocks. Both sides advance by their real measured timestamps — you can see the FPGA blaze through every scene with crisp segmentation masks in just a few seconds while the ARM CPU is still stuck on the first handful of images."
 
 ---
 
-### Scene 4 — Visual Segmentation Output & Side-by-Side Video (`1:40 – 2:25`)
-**[CAMERA: Point to the right half of your Mac screen. First show `bus_fpga.jpg` in Preview for ~5 seconds, then click Play on `side_by_side_cpu_vs_fpga.mp4` in QuickTime Player.]**
+### Scene 5 — Quick Wrap-Up (`2:20 – 2:40`)
+**[CAMERA: Show the final summary table in the Terminal (or briefly pan back to the KR260 board).]**
 
-> "Here is the segmented `bus.jpg` output generated directly by the KR260 FPGA, showing clean bounding boxes and pixel-level segmentation masks on the truck and both people.
->
-> And here is our real-time-paced **100-frame side-by-side comparison video** recorded directly from the KR260. On the left is the KR260 ARM Cortex-A53 CPU running FP32 PyTorch at **0.97 FPS**. On the right is our KR260 FPGA accelerator running all 4 HLS IPs in full INT8. Both sides advance strictly by their real measured timestamps — you can see the FPGA finish all 100 frames with live segmentation masks in **8.4 seconds** while the ARM CPU is still on frame 9."
+> "To wrap up, the full 4-block accelerator fits cleanly on the Kria KR260 at **63% LUTs**, **60% DSPs**, **59% URAM**, and **91% BRAM**, delivering **20.6 FPS** and a **20.9× speedup** over the on-board ARM CPU with verified bit-exact results. All source code, Vivado reports, benchmark logs, and demo videos are in our GitHub repo on `main`. Thanks for watching!"
 
 ---
 
-### Scene 5 — Architecture & Resource Wrap-Up (`2:25 – 2:50`)
-**[CAMERA: Point back to the summary table at the bottom of the Terminal (or briefly pan back to the KR260 board).]**
+## 4. Troubleshooting (Everything We Learned)
 
-> "To wrap up, the complete 4-IP design fits comfortably on the Kria K26 FPGA at **63% LUTs**, **60% DSPs**, **59% URAM**, and **91% BRAM** using DSP48E2 double-MAC packing (512 MACs/cycle on 3×3 convolutions), on-chip URAM ping-ponging across all 224 ops, full-width AXI bursts, and a 9-row URAM strip buffer for layer 0.
->
-> All source code, Vivado reports, benchmark JSONs, and demo videos are included in our GitHub repository on `main`. Thanks for watching!"
-
----
-
-## 4. Troubleshooting Guide (Everything Learned on Hardware)
-
-| Symptom | Cause | Exact Fix |
+| Problem | Cause | Quick Fix |
 |---|---|---|
-| `ping 192.168.2.20` returns `Request timeout` | Either KR260 is still booting (~45–60s), cable is in the top RJ45 port, or Mac IPv4 reset to DHCP | 1. Verify cable is in **bottom-right RJ45** (next to 4 USB ports) and both LEDs are lit.<br>2. Check Mac `en8` has `192.168.2.1` (`ifconfig \| grep 192.168.2.1`).<br>3. Wait 45s after power-on and retry `ping`. |
-| Mac Network settings says **"Invalid IP Address"** | You left `0.0.0.0` in the IP box | Type `192.168.2.1` in **IP address** and `255.255.255.0` in **Subnet mask**, leave Router empty, click OK. |
-| `ssh` hangs or says `ControlSocket already exists` | Stale SSH socket from an earlier session | Run `rm -f /tmp/kr260.sock` and connect directly with `ssh ubuntu@192.168.2.20`. |
-| `xmutil loadapp kr260-yolo26` fails ("slot busy") | Default Kria app (`k26-starter-kits`) or previous overlay is still loaded | Run `sudo xmutil unloadapp` first, then `sudo xmutil loadapp kr260-yolo26`. |
-| `insmod` says `File exists` | `kr260_yolo26.ko` is already loaded | That's fine — just run `sudo chmod 666 /dev/kr260_yolo26` and continue. |
-| `dmesg: read kernel buffer failed: Operation not permitted` | Ubuntu 24.04 restricts `dmesg` to root | Always use `sudo dmesg`. (`run_live_demo.sh` already uses `sudo dmesg`.) |
-| `KR260_YOLO_RUN_INFER failed: -110` (timeout) or `sudo reboot` hangs | A stuck AXI transaction quarantined the driver | Unplug and replug the KR260 12V power cable, wait ~50s, SSH back in, and run `~/yolo26_fpga/run_live_demo.sh` (it auto-reloads everything cleanly). |
-| Firmware `.bit.bin` becomes 0 bytes after power loss | Missing `sync` after copying to `/lib/firmware/xilinx/kr260-yolo26/` | Always run `sync` after `sudo install`. Re-copy from `~/yolo26_fpga/firmware_v2_final/` (or `kr260_deploy/firmware_v2_final/` on Mac). |
-| OpenCV `.mp4` won't play in Mac QuickTime | OpenCV writes `mp4v` codec instead of H.264 | Re-encode on Mac with `avconvert --preset Preset1280x720 --source in.mp4 --output out.mp4 --replace`. *(The committed `side_by_side_cpu_vs_fpga.mp4` is already H.264!)* |
+| `ping 192.168.2.20` times out | Board still booting (~50s), wrong RJ45 port, or Mac IPv4 reset | Check Ethernet is in **bottom-right RJ45** (next to 4 USB ports) with both LEDs lit; confirm Mac `en8` is `192.168.2.1`; wait 45s and retry. |
+| Mac says **"Invalid IP Address"** | Left `0.0.0.0` in the IP box | Enter `192.168.2.1` and subnet `255.255.255.0`, leave Router blank. |
+| `zsh: parse error` when pasting | Pasted `#` comment lines into `zsh` | Paste only the command line itself, without `#` lines. |
+| `xmutil loadapp` says slot busy | Default Kria app is still loaded | Run `sudo xmutil unloadapp` then `sudo xmutil loadapp kr260-yolo26`. |
+| `insmod` says `File exists` | Driver already loaded | Normal — just run `sudo chmod 666 /dev/kr260_yolo26`. |
+| `dmesg: Operation not permitted` | Ubuntu requires root for `dmesg` | Use `sudo dmesg`. (`run_live_demo.sh` already does.) |
+| Timeout `-110` or `sudo reboot` hangs | Stuck AXI bus quarantined driver | Unplug & replug KR260 power, wait ~50s, SSH back in, run `~/yolo26_fpga/run_live_demo.sh`. |
+| Video won't play in QuickTime | OpenCV `mp4v` codec | Re-encode on Mac with `avconvert --preset Preset1280x720 --source in.mp4 --output out.mp4 --replace`. *(Committed video is already H.264.)* |
 
 ---
 
-## 5. Submission Checklist (+5% Extra Credit)
+## 5. Final Submission Checklist (+5% Extra Credit)
 
-Include these in your final course submission:
-- [ ] **Your recorded live KR260 demo video** (showing the physical KR260 board + live terminal run + visual outputs)
-- [ ] **Side-by-side comparison video:** `kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4` (H.264)
-- [ ] **Verified FPGA segmentation output:** `kr260_deploy/results/bus_fpga.jpg`
-- [ ] **Verified benchmark stats:** `kr260_deploy/results/fpga_stats.json` & `fpga_stats_pipelined.json`
-- [ ] **Vivado post-route hardware reports:** `kr260_deploy/reports_v2_final/{utilization.rpt, utilization_hier.rpt, timing.rpt}`
-- [ ] **Full source code + bitstream:** GitHub `main` (`https://github.com/intenseness1/yolov26-fpga-project`)
+- [ ] Your recorded live KR260 demo video
+- [ ] `kr260_deploy/results/side_by_side_cpu_vs_fpga.mp4` (H.264)
+- [ ] `kr260_deploy/results/bus_fpga.jpg`
+- [ ] `kr260_deploy/results/fpga_stats.json` & `fpga_stats_pipelined.json`
+- [ ] `kr260_deploy/reports_v2_final/{utilization.rpt, utilization_hier.rpt, timing.rpt}`
+- [ ] GitHub repo `main`: `https://github.com/intenseness1/yolov26-fpga-project`
