@@ -36,19 +36,19 @@ def unletterbox(vis_320: np.ndarray, orig_h: int, orig_w: int) -> np.ndarray:
 
 def main():
     root = Path("/home/ubuntu/yolo26_fpga")
-    vid_path = Path("/tmp/sample_vids/classroom.mp4")
-    out_dir = Path("/home/ubuntu/demo_classroom")
+    vid_path = Path("/tmp/sample_vids/one_by_one.mp4")
+    out_dir = Path("/home/ubuntu/demo_one_by_one")
     fpga_dir = out_dir / "fpga_frames"
     cpu_dir = out_dir / "cpu_frames"
     fpga_dir.mkdir(parents=True, exist_ok=True)
     cpu_dir.mkdir(parents=True, exist_ok=True)
     out_video = out_dir / "side_by_side_cpu_vs_fpga.mp4"
 
-    # Extract 100 continuous wide-angle frames (stride=2 for brisk motion across ~200 source frames)
+    # Extract 100 continuous wide-angle frames (240..339: 100/100 frames hit, 1.00 person/frame)
     cap = cv2.VideoCapture(str(vid_path))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, 240)
     raw_frames = []
-    for i in range(100):
-        cap.set(cv2.CAP_PROP_POS_FRAMES, i * 2)
+    for _ in range(100):
         ok, im = cap.read()
         if not ok:
             break
@@ -63,16 +63,16 @@ def main():
     fpga_dets = []
     try:
         for _ in range(3):
-            runner.infer_frame(raw_frames[0], conf_thresh=0.22)
+            runner.infer_frame(raw_frames[0], conf_thresh=0.25)
 
         for i, im in enumerate(raw_frames):
-            canvas, boxes, scores, clss, masks, _ = runner.infer_frame(im, conf_thresh=0.22)
+            canvas, boxes, scores, clss, masks, _ = runner.infer_frame(im, conf_thresh=0.25)
             vis = draw_overlay(canvas, boxes, scores, clss, masks)
             vis_16_9 = unletterbox(vis, orig_h, orig_w)
             cv2.imwrite(str(fpga_dir / f"fpga_{i:04d}.jpg"), vis_16_9)
             fpga_dets.append(len(boxes))
 
-        pipe_stats = runner.benchmark_pipelined(raw_frames[0], n_frames, conf_thresh=0.22)
+        pipe_stats = runner.benchmark_pipelined(raw_frames[0], n_frames, conf_thresh=0.25)
     finally:
         runner.close()
 
@@ -99,7 +99,7 @@ def main():
     speedup = cpu_med_ms / fpga_ms
 
     stats = {
-        "video": "classroom.mp4 (100 wide-angle frames, unzoomed 16:9)",
+        "video": "one-by-one-person-detection.mp4 (frames 240..339, wide-angle 16:9)",
         "frames": n_frames,
         "fpga_pipelined_ms_per_frame": round(fpga_ms, 2),
         "fpga_pipelined_fps": round(fpga_fps, 2),
