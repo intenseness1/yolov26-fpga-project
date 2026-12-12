@@ -61,12 +61,17 @@ Just **one command** in the KR260 Terminal:
 
 ## 3. Full Spoken Script & Camera Cues (~2.5 Minutes)
 
-### Scene 1 — High-Level Overview on GitHub (`0:00 – 0:25`)
-**[CAMERA: Point at your Mac screen showing the Terminal on the left and GitHub `run_live_demo.sh` on the right.]**
+### Scene 1 — High-Level GitHub & Code Walkthrough (`0:00 – 0:40`)
+**[CAMERA: Point at your Mac screen showing the Terminal on the left and GitHub on the right. Start on the repo root or `kr260_deploy/run_live_demo.sh` — scroll briefly as you talk.]**
 
-> "Hi everyone, this is our live FPGA demo of our **YOLO26n-seg** instance segmentation accelerator running on an actual **AMD Kria KR260** board.
+> "Hi everyone, this is our live FPGA demo of our end-to-end **YOLO26n-seg** instance segmentation accelerator running on an actual **AMD Kria KR260** board.
 >
-> Here on GitHub is the one-command demo script we're about to run on the board. At a high level, it's going to verify we're on the real Kria hardware with our FPGA design loaded, run a live segmentation test on `bus.jpg` to show accurate detections and masks, and then run 100-frame speed benchmarks to compare our FPGA against the board's built-in ARM CPU."
+> Quickly walking through our GitHub repo at a high level:
+> - **`yolov26_fpga_project/`** holds our HLS C++ hardware engines — `yolo26n_seg_top` is the main dispatcher that runs all 224 layers of the neural network on the FPGA using shared `conv3x3`, `conv1x1` GEMM, SPPF pooling, and depthwise spatial engines, plus our teammates' preprocessing (`norm_quant`) and mask postprocessing (`mask_proto_gemm` + `mask_upsample_bin`) blocks.
+> - **`model_export/`** quantizes the pretrained PyTorch model to full W8A8 INT8 and packs the weights and 224-op schedule.
+> - **`kr260_deploy/`** has the Vivado block design, our custom Linux DMA kernel driver (`kr260_yolo26.c`), the Python runner (`run_kr260_demo.py`), and this one-command demo script (`run_live_demo.sh`).
+>
+> When I run `run_live_demo.sh`, it's going to verify we're on the real Kria hardware with our FPGA bitstream loaded, run a live segmentation test on `bus.jpg`, and then run 100-frame sequential and 3-stage pipelined benchmarks against the board's ARM CPU."
 
 ---
 
@@ -101,7 +106,7 @@ Just **one command** in the KR260 Terminal:
 > "Closing GitHub here, you can see the actual segmented `bus.jpg` output produced by the KR260 FPGA — clean bounding boxes and pixel-level segmentation masks on the truck and both people."
 
 2. **Close Preview (`Cmd + W`)** to reveal QuickTime Player behind it, then **press Spacebar** to play `side_by_side_cpu_vs_fpga.mp4`:
-> "And closing that, here's a real-time side-by-side comparison recorded directly on the KR260 over real COCO validation images. On the left is the KR260's ARM CPU running FP32 PyTorch at under 1 FPS, and on the right is our KR260 FPGA accelerator running full INT8 across all four hardware blocks. Both sides advance by their real measured timestamps — you can see the FPGA blaze through every scene with crisp segmentation masks in just a few seconds while the ARM CPU is still stuck on the first handful of images."
+> "And closing that, here's a real-time side-by-side comparison on a real continuous video recorded directly on the KR260. On the left is the KR260's ARM CPU running FP32 PyTorch at **0.98 FPS** (`~1,016 ms/frame`), and on the right is our KR260 FPGA accelerator running our 3-stage pipeline at **20.6 FPS** (`48.6 ms/frame` — **20.9× faster**). Both sides advance strictly at their real measured speeds — you can see the FPGA smoothly segmenting every frame and finishing the entire clip in under 5 seconds while the ARM CPU is only on frame 5."
 
 ---
 
